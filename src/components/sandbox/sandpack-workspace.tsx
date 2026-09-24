@@ -3,7 +3,7 @@
 import { SandpackProvider } from "@codesandbox/sandpack-react";
 import { useMemo, type ReactNode } from "react";
 
-import { SandpackDraftSaver } from "@/components/sandbox/sandpack-draft-saver";
+import { SandpackBridge } from "@/components/sandbox/sandpack-bridge";
 import { useProgressStore } from "@/lib/progress-store";
 import type { Step } from "@/types/lesson";
 
@@ -62,7 +62,7 @@ export function SandpackWorkspace({
       files={files}
       options={options}
     >
-      <SandpackDraftSaver step={step} storageKey={storageKey} />
+      <SandpackBridge step={step} storageKey={storageKey} />
       {children}
     </SandpackProvider>
   );

@@ -1,8 +1,12 @@
+"use client";
+
+import { useState } from "react";
 import { BookOpen, Lightbulb } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { CodeBlock } from "@/components/layout/code-block";
 import { Panel } from "@/components/layout/panel";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import type { Step } from "@/types/lesson";
 
 type GuidePanelProps = {
@@ -21,6 +25,9 @@ export function GuidePanel({
   stepCount,
   className,
 }: GuidePanelProps) {
+  // ステップが変わったら閉じ直したいので、呼び出し側で key={step.id} を指定している
+  const [hintOpen, setHintOpen] = useState(false);
+
   return (
     <Panel
       title="ガイド"
@@ -53,10 +60,7 @@ export function GuidePanel({
 
         <div className="space-y-1.5">
           <h4 className="text-sm font-semibold">書き方の例</h4>
-          <CodeBlock
-            caption={step.example.caption}
-            code={step.example.code}
-          />
+          <CodeBlock caption={step.example.caption} code={step.example.code} />
         </div>
 
         <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
@@ -64,13 +68,24 @@ export function GuidePanel({
           <p className="text-muted-foreground">{step.task}</p>
         </div>
 
-        <details className="rounded-lg border bg-muted/40 p-3">
-          <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium">
-            <Lightbulb className="size-4 text-amber-500" />
-            ヒントを見る
-          </summary>
-          <p className="mt-2 text-muted-foreground">{step.hint}</p>
-        </details>
+        <div className="space-y-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full justify-start"
+            aria-expanded={hintOpen}
+            onClick={() => setHintOpen((open) => !open)}
+          >
+            <Lightbulb className="text-amber-500" />
+            {hintOpen ? "ヒントを隠す" : "ヒントを見る"}
+          </Button>
+
+          {hintOpen ? (
+            <p className="rounded-lg border bg-muted/40 p-3 text-muted-foreground">
+              {step.hint}
+            </p>
+          ) : null}
+        </div>
       </article>
     </Panel>
   );

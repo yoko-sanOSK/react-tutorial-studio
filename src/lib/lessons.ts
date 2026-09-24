@@ -1,3 +1,4 @@
+import { callArgWindows, countMatches } from "@/lib/validation";
 import type { Lesson, LessonCursor, Step } from "@/types/lesson";
 
 const BASE_CSS = `body {
@@ -54,6 +55,21 @@ export const LESSONS: Lesson[] = [
 }
 `,
         },
+        checks: [
+          {
+            id: "h1",
+            label: "<h1> タグを使っている",
+            advice: "return の中に <h1> ... </h1> を書きましょう。",
+            test: ({ code }) => /<h1[\s>]/.test(code),
+          },
+          {
+            id: "text",
+            label: "「Hello World」と表示している",
+            advice:
+              "<h1> の中身を Hello World にします（大文字・小文字も同じにしてください）。",
+            test: ({ code }) => /<h1[^>]*>\s*Hello World\s*<\/h1>/.test(code),
+          },
+        ],
         activeFile: "/App.js",
         files: {
           "/App.js": {
@@ -90,6 +106,22 @@ export default function App() {
 }
 `,
         },
+        checks: [
+          {
+            id: "variable",
+            label: "変数を定義している",
+            advice:
+              'return より前で const name = "React"; のように変数を作ります。',
+            test: ({ code }) => /\b(const|let)\s+[A-Za-z_$][\w$]*\s*=/.test(code),
+          },
+          {
+            id: "interpolation",
+            label: "JSX の中で { } を使って変数を表示している",
+            advice:
+              "<h1>Hello, {name}さん</h1> のように、変数を波かっこで囲んで差し込みます。",
+            test: ({ code }) => /\{\s*[A-Za-z_$][\w$]*\s*\}/.test(code),
+          },
+        ],
         activeFile: "/App.js",
         files: {
           "/App.js": {
@@ -142,6 +174,22 @@ export default function App() {
 }
 `,
         },
+        checks: [
+          {
+            id: "define",
+            label: "Greeting コンポーネントを作っている",
+            advice:
+              "function Greeting() { return <h1>こんにちは</h1>; } のように定義します。",
+            test: ({ code }) =>
+              /\b(function\s+Greeting\s*\(|const\s+Greeting\s*=)/.test(code),
+          },
+          {
+            id: "use",
+            label: "App の中で <Greeting /> を呼び出している",
+            advice: "App の return の中に <Greeting /> と書きます。",
+            test: ({ code }) => /<Greeting[\s/>]/.test(code),
+          },
+        ],
         activeFile: "/App.js",
         files: {
           "/App.js": {
@@ -187,6 +235,29 @@ export default function App() {
 }
 `,
         },
+        checks: [
+          {
+            id: "receive",
+            label: "Greeting が name を受け取っている",
+            advice:
+              "function Greeting({ name }) { ... } のように、引数で props を受け取ります。",
+            test: ({ code }) => /Greeting\s*[=(][^)]*\{[^}]*\bname\b/.test(code),
+          },
+          {
+            id: "display",
+            label: "受け取った name を表示している",
+            advice:
+              "<p>こんにちは、{name}さん</p> のように、波かっこで差し込みます。",
+            test: ({ code }) => /\{\s*name\s*\}/.test(code),
+          },
+          {
+            id: "three",
+            label: "<Greeting /> を3つ並べて name を渡している",
+            advice:
+              '<Greeting name="太郎" /> を3つ書きます。名前はそれぞれ変えてみましょう。',
+            test: ({ code }) => countMatches(code, /<Greeting[^>]*\bname\s*=/) >= 3,
+          },
+        ],
         activeFile: "/App.js",
         files: {
           "/App.js": {
@@ -236,6 +307,31 @@ export default function App() {
 }
 `,
         },
+        checks: [
+          {
+            id: "import",
+            label: "react から useState を import している",
+            advice:
+              'ファイルの先頭に import { useState } from "react"; を書きます。',
+            test: ({ code }) =>
+              /import\s*\{[^}]*\buseState\b[^}]*\}\s*from\s*["']react["']/.test(code),
+          },
+          {
+            id: "state",
+            label: "useState で count を作っている",
+            advice: "const [count, setCount] = useState(0); と書きます。",
+            test: ({ code }) =>
+              /\[\s*count\s*,\s*[A-Za-z_$][\w$]*\s*\]\s*=\s*useState\s*\(/.test(
+                code,
+              ),
+          },
+          {
+            id: "display",
+            label: "画面に count を表示している",
+            advice: "<p>現在の数: {count}</p> のように波かっこで表示します。",
+            test: ({ code }) => /\{\s*count\s*\}/.test(code),
+          },
+        ],
         activeFile: "/App.js",
         files: {
           "/App.js": {
@@ -273,6 +369,34 @@ export default function App() {
 </button>
 `,
         },
+        checks: [
+          {
+            id: "buttons",
+            label: "ボタンを2つ置いている",
+            advice: "<button>+1</button> と <button>-1</button> を追加します。",
+            test: ({ code }) => countMatches(code, /<button[\s>]/) >= 2,
+          },
+          {
+            id: "onclick",
+            label: "onClick に関数を渡している",
+            advice:
+              "onClick={() => setCount(count + 1)} のように、関数そのものを渡します。",
+            test: ({ code }) => /onClick\s*=\s*\{/.test(code),
+          },
+          {
+            id: "both",
+            label: "数を増やす処理と減らす処理の両方がある",
+            advice:
+              "setCount(count + 1) と setCount(count - 1) の両方を書きます。",
+            test: ({ code }) => {
+              const args = callArgWindows(code, "setCount");
+              return (
+                args.some((arg) => arg.includes("+")) &&
+                args.some((arg) => arg.includes("-"))
+              );
+            },
+          },
+        ],
         activeFile: "/App.js",
         files: {
           "/App.js": {

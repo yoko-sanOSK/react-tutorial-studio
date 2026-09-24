@@ -1,3 +1,5 @@
+"use client";
+
 import { ChevronLeft, ChevronRight, Play } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -5,12 +7,21 @@ import { Button } from "@/components/ui/button";
 type ActionBarProps = {
   onPrev: () => void;
   onNext: () => void;
+  onJudge: () => void;
   hasPrev: boolean;
   hasNext: boolean;
+  /** クリア済みなら「次のステップへ」を目立たせる */
+  isCleared: boolean;
 };
 
-/** 「判定する」は Phase 4 で実装する。 */
-export function ActionBar({ onPrev, onNext, hasPrev, hasNext }: ActionBarProps) {
+export function ActionBar({
+  onPrev,
+  onNext,
+  onJudge,
+  hasPrev,
+  hasNext,
+  isCleared,
+}: ActionBarProps) {
   return (
     <footer className="flex h-14 shrink-0 items-center gap-2 border-t bg-background px-3 sm:px-4">
       <Button variant="outline" size="sm" onClick={onPrev} disabled={!hasPrev}>
@@ -23,11 +34,16 @@ export function ActionBar({ onPrev, onNext, hasPrev, hasNext }: ActionBarProps) 
       </p>
 
       <div className="ml-auto flex items-center gap-2 sm:ml-0">
-        <Button variant="secondary" size="sm" disabled>
+        <Button size="sm" onClick={onJudge}>
           <Play />
           判定する
         </Button>
-        <Button size="sm" onClick={onNext} disabled={!hasNext}>
+        <Button
+          variant={isCleared ? "default" : "outline"}
+          size="sm"
+          onClick={onNext}
+          disabled={!hasNext}
+        >
           次のステップへ
           <ChevronRight />
         </Button>

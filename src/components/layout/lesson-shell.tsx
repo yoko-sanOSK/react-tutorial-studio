@@ -3,14 +3,18 @@
 import { useState } from "react";
 import { BookOpen, CodeXml, Monitor } from "lucide-react";
 
+import { toast } from "sonner";
+
 import { ActionBar } from "@/components/layout/action-bar";
 import { AppHeader } from "@/components/layout/app-header";
+import { ClearDialog } from "@/components/layout/clear-dialog";
 import { EditorPanel } from "@/components/layout/editor-panel";
 import { GuidePanel } from "@/components/layout/guide-panel";
 import { LessonSidebar } from "@/components/layout/lesson-sidebar";
 import { PreviewPanel } from "@/components/layout/preview-panel";
 import { SandpackWorkspace } from "@/components/sandbox/sandpack-workspace";
 import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
 import {
   Sheet,
   SheetContent,
@@ -25,6 +29,8 @@ import {
   stepNeighbours,
 } from "@/lib/lessons";
 import { useProgressStore } from "@/lib/progress-store";
+import { runChecks } from "@/lib/validation";
+import { useWorkspaceStore } from "@/lib/workspace-store";
 import type { PaneKey } from "@/types/layout";
 import { cn } from "@/lib/utils";
 
@@ -56,9 +62,12 @@ export function LessonShell() {
   const sidebarOpen = useProgressStore((state) => state.sidebarOpen);
   const toggleSidebar = useProgressStore((state) => state.toggleSidebar);
   const resetNonce = useProgressStore((state) => state.resetNonce);
+  const clearedStepKeys = useProgressStore((state) => state.clearedStepKeys);
+  const markCleared = useProgressStore((state) => state.markCleared);
 
   const [activePane, setActivePane] = useState<PaneKey>("guide");
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [clearDialogOpen, setClearDialogOpen] = useState(false);
 
   // 保存されていた値がカリキュラムの変更で範囲外になっていても落ちないようにする
   const cursor = normalizeCursor(storedCursor);
@@ -67,6 +76,38 @@ export function LessonShell() {
   const step = lesson.steps[cursor.stepIndex];
   const storageKey = stepKey(lesson.id, step.id);
   const { prev, next } = stepNeighbours(cursor);
+  const isCleared = clearedStepKeys.includes(storageKey);
+
+  const goNext = () => {
+    if (!next) return;
+    setClearDialogOpen(false);
+    setCursor(next);
+  };
+
+  /**
+   * 「判定する」。エディタは SandpackProvider の内側にあるので、
+   * SandpackBridge が書き込んだ最新のコードをストアから読んで判定する。
+   */
+  const handleJudge = () => {
+    const { codes, setResult } = useWorkspaceStore.getState();
+    const result = runChecks(step, codes);
+    setResult(result);
+
+    // モバイルでは判定結果がプレビュー側にあるので、そちらへ切り替える
+    setActivePane("preview");
+
+    if (result.passed) {
+      markCleared(storageKey);
+      setClearDialogOpen(true);
+      toast.success("条件をすべて満たしました！");
+      return;
+    }
+
+    const remaining = result.checks.filter((check) => !check.passed).length;
+    toast.error(`あと ${remaining} つの条件が残っています`, {
+      description: "プレビューの下に、足りないものを表示しました。",
+    });
+  };
 
   // モバイルでは非アクティブなペインを隠し、lg 以上では常に表示する
   const paneClass = (key: PaneKey) =>
@@ -135,6 +176,7 @@ export function LessonShell() {
               )}
             >
               <GuidePanel
+                key={step.id}
                 className={paneClass("guide")}
                 lessonTitle={`Lesson ${lessonIndex + 1}. ${lesson.title}`}
                 step={step}
@@ -170,11 +212,23 @@ export function LessonShell() {
           <ActionBar
             hasPrev={prev !== null}
             hasNext={next !== null}
+            isCleared={isCleared}
             onPrev={() => prev && setCursor(prev)}
-            onNext={() => next && setCursor(next)}
+            onNext={goNext}
+            onJudge={handleJudge}
           />
         </div>
       </div>
+
+      <ClearDialog
+        open={clearDialogOpen}
+        onOpenChange={setClearDialogOpen}
+        stepTitle={step.title}
+        hasNext={next !== null}
+        onNext={goNext}
+      />
+
+      <Toaster position="top-center" />
     </div>
   );
 }

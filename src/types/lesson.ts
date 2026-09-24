@@ -14,6 +14,44 @@ export type CodeExample = {
   code: string;
 };
 
+/**
+ * 判定関数に渡される情報。
+ * いまは編集中のコードだけだが、将来レンダリング結果を見る判定を足すときは
+ * ここにフィールドを増やせば既存の Check はそのまま使える。
+ */
+export type CheckContext = {
+  /** 判定対象ファイルのコード（Check.file 未指定なら activeFile のもの） */
+  code: string;
+  /** ステップ内の全ファイル（パス -> コード） */
+  codes: Record<string, string>;
+};
+
+/** 課題のクリア条件1つぶん。 */
+export type Check = {
+  id: string;
+  /** 「〜できているか」を表す短いラベル */
+  label: string;
+  /** 判定対象ファイル。省略時は activeFile */
+  file?: string;
+  /** 満たせていないときに出す具体的なアドバイス */
+  advice: string;
+  test: (context: CheckContext) => boolean;
+};
+
+/** 1つの Check の判定結果。 */
+export type CheckResult = {
+  id: string;
+  label: string;
+  advice: string;
+  passed: boolean;
+};
+
+/** ステップ全体の判定結果。 */
+export type StepResult = {
+  passed: boolean;
+  checks: CheckResult[];
+};
+
 /** レッスン内の1ステップ。ガイド本文と初期コードを持つ。 */
 export type Step = {
   id: string;
@@ -28,6 +66,8 @@ export type Step = {
   hint: string;
   /** 「書き方の例」として表示する参考コード */
   example: CodeExample;
+  /** 「判定する」で確認するクリア条件。上から順に表示される */
+  checks: Check[];
   /** エディタに読み込む初期ファイル群。キーはパス（例: "/App.js"） */
   files: Record<string, LessonFile>;
   /** 最初に開くファイル。未指定なら files の先頭 */

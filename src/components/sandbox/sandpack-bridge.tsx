@@ -4,24 +4,37 @@ import { useSandpack } from "@codesandbox/sandpack-react";
 import { useEffect } from "react";
 
 import { useProgressStore, type StepDraft } from "@/lib/progress-store";
+import { useWorkspaceStore } from "@/lib/workspace-store";
 import type { Step } from "@/types/lesson";
 
-type SandpackDraftSaverProps = {
+type SandpackBridgeProps = {
   step: Step;
   storageKey: string;
 };
 
 /**
- * エディタの内容を LocalStorage へ書き戻す（描画はしない）。
- * 初期コードと同じファイルは保存せず、全部同じなら下書き自体を捨てる。
+ * Sandpack の中身を外側のストアへ橋渡しする（描画はしない）。
+ *
+ * - 現在のコード: 判定に使うので即時反映
+ * - 下書きの保存: LocalStorage を叩くのでデバウンス
  */
-export function SandpackDraftSaver({
-  step,
-  storageKey,
-}: SandpackDraftSaverProps) {
+export function SandpackBridge({ step, storageKey }: SandpackBridgeProps) {
   const { sandpack } = useSandpack();
   const saveDraft = useProgressStore((state) => state.saveDraft);
   const clearDraft = useProgressStore((state) => state.clearDraft);
+
+  useEffect(() => {
+    const codes: Record<string, string> = {};
+    for (const path of Object.keys(step.files)) {
+      const code = sandpack.files[path]?.code;
+      if (code !== undefined) codes[path] = code;
+    }
+
+    const { setCodes, setResult } = useWorkspaceStore.getState();
+    setCodes(codes);
+    // コードを触ったら前回の判定結果は古いので消す
+    setResult(null);
+  }, [sandpack.files, step]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
