@@ -33,7 +33,7 @@ export type Check = {
   label: string;
   /** 判定対象ファイル。省略時は activeFile */
   file?: string;
-  /** 満たせていないときに出す具体的なアドバイス */
+  /** 満たせていないときに出す具体的なアドバイス（マークダウン） */
   advice: string;
   test: (context: CheckContext) => boolean;
 };
@@ -56,13 +56,19 @@ export type StepResult = {
 export type Step = {
   id: string;
   title: string;
-  /** ガイド冒頭の解説 */
+  /**
+   * ガイド冒頭の解説（マークダウン）。
+   *
+   * 生の HTML は描画されないので、`<h1>` のようなタグを本文に出すときは
+   * 必ずバッククォートで囲んでインラインコードにすること。
+   * description / points / task / hint / Check.advice すべて同じ。
+   */
   description: string;
-  /** 「覚えること」の箇条書き */
+  /** 「覚えること」の箇条書き（各項目がマークダウン） */
   points: string[];
-  /** 課題文 */
+  /** 課題文（マークダウン） */
   task: string;
-  /** 「ヒントを見る」で開く文 */
+  /** 「ヒントを見る」で開く文（マークダウン） */
   hint: string;
   /** 「書き方の例」として表示する参考コード */
   example: CodeExample;

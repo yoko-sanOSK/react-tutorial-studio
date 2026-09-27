@@ -2,6 +2,7 @@
 
 import { CircleCheckBig, CircleDashed } from "lucide-react";
 
+import { Markdown } from "@/components/layout/markdown";
 import type { StepResult } from "@/types/lesson";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +45,9 @@ export function CheckResultList({ result }: { result: StepResult }) {
                 {check.label}
               </p>
               {check.passed ? null : (
-                <p className="mt-0.5 text-muted-foreground">{check.advice}</p>
+                <div className="mt-0.5 text-muted-foreground">
+                  <Markdown inline>{check.advice}</Markdown>
+                </div>
               )}
             </div>
           </li>

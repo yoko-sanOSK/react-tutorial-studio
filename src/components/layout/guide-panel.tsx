@@ -4,6 +4,7 @@ import { useState } from "react";
 import { BookOpen, Lightbulb } from "lucide-react";
 
 import { CodeBlock } from "@/components/layout/code-block";
+import { Markdown } from "@/components/layout/markdown";
 import { Panel } from "@/components/layout/panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -46,14 +47,18 @@ export function GuidePanel({
             {lessonTitle}
           </p>
           <h3 className="text-base font-semibold">{step.title}</h3>
-          <p className="text-muted-foreground">{step.description}</p>
+          <Markdown className="text-muted-foreground">
+            {step.description}
+          </Markdown>
         </div>
 
         <div className="space-y-1.5">
           <h4 className="text-sm font-semibold">覚えること</h4>
           <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
             {step.points.map((point) => (
-              <li key={point}>{point}</li>
+              <li key={point}>
+                <Markdown inline>{point}</Markdown>
+              </li>
             ))}
           </ul>
         </div>
@@ -65,7 +70,7 @@ export function GuidePanel({
 
         <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
           <p className="mb-1.5 text-sm font-semibold">課題</p>
-          <p className="text-muted-foreground">{step.task}</p>
+          <Markdown className="text-muted-foreground">{step.task}</Markdown>
         </div>
 
         <div className="space-y-2">
@@ -81,9 +86,9 @@ export function GuidePanel({
           </Button>
 
           {hintOpen ? (
-            <p className="rounded-lg border bg-muted/40 p-3 text-muted-foreground">
+            <Markdown className="rounded-lg border bg-muted/40 p-3 text-muted-foreground">
               {step.hint}
-            </p>
+            </Markdown>
           ) : null}
         </div>
       </article>
