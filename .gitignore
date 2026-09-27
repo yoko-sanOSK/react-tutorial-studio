@@ -42,3 +42,12 @@ next-env.d.ts
 
 # Claude Code のローカル設定（launch.json はマシン固有の node パスを含む）
 /.claude
+
+/src/generated/prisma
+
+# SQLite の開発用データベース
+/dev.db
+/dev.db-journal
+
+# Prisma が導入するエージェント用スキル（.claude と同じくローカル扱い）
+/skills-lock.json

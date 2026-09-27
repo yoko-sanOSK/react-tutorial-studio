@@ -11,10 +11,29 @@ Next.js / React の初学者向け、インタラクティブなチュートリ�
 ```bash
 nvm use
 npm install
+cp .env.example .env
+```
+
+`.env` に値を入れてから（次節「Google ログインの設定」を参照）、データベースを作成して起動します。
+
+```bash
+npx prisma migrate dev
 npm run dev
 ```
 
-http://localhost:3000 を開きます。
+http://localhost:3000 を開きます。**ログインしないとアプリは使えません**（`/login` に転送されます）。
+
+### Google ログインの設定
+
+Google の OAuth クライアントは各自で作成する必要があります。
+
+1. [Google Cloud Console の認証情報](https://console.cloud.google.com/apis/credentials) で
+   「OAuth クライアント ID を作成」→ 種類は **ウェブ アプリケーション**
+2. **承認済みのリダイレクト URI** に次を追加
+   - `http://localhost:3000/api/auth/callback/google`
+   - 本番環境があれば `https://<ドメイン>/api/auth/callback/google` も
+3. 発行された値を `.env` の `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` に設定
+4. `AUTH_SECRET` を生成して設定（`openssl rand -base64 33`）
 
 | コマンド | 内容 |
 |---|---|
@@ -30,6 +49,8 @@ http://localhost:3000 を開きます。
 - **@codesandbox/sandpack-react** — ブラウザ内で完結する React 実行環境
 - **Zustand**（`persist`）— 進捗と編集中コードを LocalStorage に保存
 - **react-markdown** — ガイド文の描画
+- **Auth.js (NextAuth v5)** — Google ログイン（JWT セッション）
+- **Prisma + SQLite** — アカウントごとの進捗の保存
 
 ## ディレクトリ構成
 
@@ -43,10 +64,37 @@ src/
 ├── lib/
 │   ├── lessons.ts           … カリキュラムのデータ（全レッスン）
 │   ├── validation.ts        … 課題の判定ロジック
-│   ├── progress-store.ts    … 進捗の永続化（LocalStorage）
-│   └── workspace-store.ts   … 現在のステップの一時状態
+│   ├── progress-store.ts    … 進捗の保持（LocalStorage + サーバー同期）
+│   ├── workspace-store.ts   … 現在のステップの一時状態
+│   └── prisma.ts            … Prisma Client のシングルトン
+├── auth.ts                  … Auth.js（Google ログイン）の設定
+├── app/
+│   ├── login/               … ログイン画面
+│   ├── api/auth/…           … Auth.js のエンドポイント
+│   └── api/progress/        … 進捗の取得・保存
 └── types/                   … Lesson / Step / Check などの型
 ```
+
+## 認証と進捗の保存
+
+- ログインは **Google のみ**。セッションは JWT 方式で、セッション用のテーブルは持ちません
+- 未ログインで `/` を開くと `/login` に転送されます（`src/app/page.tsx` のサーバー側で判定）
+- **アカウントに保存するのは「現在のレッスン/ステップ」と「クリア済みステップ」だけ**です。
+  編集中のコードはサーバーに送らず、これまでどおりブラウザの LocalStorage に置いています
+- 別のアカウントでログインし直すと、この端末に残っていた進捗は破棄されます
+  （`progress-store` の `ownerId` で判定。前の人の進捗を新しいアカウントに
+  引き継いでしまうのを防ぐため）
+- サーバーに記録がない初回ログイン時は、その端末の進捗をそのまま登録します
+
+### データベースを差し替えるには
+
+既定は開発用の SQLite（プロジェクト直下の `dev.db`）です。
+**サーバーレス環境にデプロイする場合はファイル DB が使えない**ので、Postgres などへの
+差し替えが必要です。変更点は3か所だけです。
+
+1. `prisma/schema.prisma` の `datasource db { provider }`
+2. `src/lib/prisma.ts` のドライバアダプタ（`@prisma/adapter-better-sqlite3` → `@prisma/adapter-pg` など）
+3. `.env` の `DATABASE_URL`
 
 ## 設計上の注意
 

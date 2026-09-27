@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 
 import { ShellSkeleton } from "@/components/layout/shell-skeleton";
+import type { SessionUser } from "@/types/user";
 
 /**
  * Sandpack は CodeMirror や iframe などブラウザ前提の実装を含むため、
@@ -14,6 +15,6 @@ const LessonShell = dynamic(
   { ssr: false, loading: () => <ShellSkeleton /> },
 );
 
-export function LessonPage() {
-  return <LessonShell />;
+export function LessonPage({ user }: { user: SessionUser }) {
+  return <LessonShell user={user} />;
 }

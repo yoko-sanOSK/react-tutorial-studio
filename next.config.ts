@@ -9,6 +9,11 @@ const nextConfig: NextConfig = {
    * 反映されなくなる（初回のバンドルだけ成功して見える）。
    */
   reactStrictMode: false,
+
+  images: {
+    // Google アカウントのプロフィール画像
+    remotePatterns: [new URL("https://lh3.googleusercontent.com/**")],
+  },
 };
 
 export default nextConfig;

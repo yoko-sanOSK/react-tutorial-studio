@@ -8,13 +8,16 @@ import {
   PanelLeftOpen,
 } from "lucide-react";
 
+import { AccountMenu } from "@/components/auth/account-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import type { LayoutMode } from "@/types/layout";
+import type { SessionUser } from "@/types/user";
 import { cn } from "@/lib/utils";
 
 type AppHeaderProps = {
+  user: SessionUser;
   lessonIndex: number;
   lessonTitle: string;
   stepTitle: string;
@@ -38,6 +41,7 @@ const LAYOUT_OPTIONS = [
 }>;
 
 export function AppHeader({
+  user,
   lessonIndex,
   lessonTitle,
   stepTitle,
@@ -115,6 +119,10 @@ export function AppHeader({
             </Button>
           ))}
         </div>
+
+        <Separator orientation="vertical" className="hidden h-6 lg:block" />
+
+        <AccountMenu user={user} />
       </div>
     </header>
   );
