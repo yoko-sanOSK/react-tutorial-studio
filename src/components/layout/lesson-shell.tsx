@@ -7,7 +7,6 @@ import { toast } from "sonner";
 
 import { ActionBar } from "@/components/layout/action-bar";
 import { AppHeader } from "@/components/layout/app-header";
-import { ProgressSync } from "@/components/auth/progress-sync";
 import { ClearDialog } from "@/components/layout/clear-dialog";
 import { EditorPanel } from "@/components/layout/editor-panel";
 import { GuidePanel } from "@/components/layout/guide-panel";
@@ -33,7 +32,6 @@ import { useProgressStore } from "@/lib/progress-store";
 import { runChecks } from "@/lib/validation";
 import { useWorkspaceStore } from "@/lib/workspace-store";
 import type { PaneKey } from "@/types/layout";
-import type { SessionUser } from "@/types/user";
 import { cn } from "@/lib/utils";
 
 const PANES = [
@@ -56,7 +54,7 @@ const PANES = [
  * 現在地・カラム数・サイドバー開閉・編集中コードは LocalStorage に保存される
  * （@/lib/progress-store）。タブの選択状態だけは保存しないローカル state。
  */
-export function LessonShell({ user }: { user: SessionUser }) {
+export function LessonShell() {
   const storedCursor = useProgressStore((state) => state.cursor);
   const setCursor = useProgressStore((state) => state.setCursor);
   const layoutMode = useProgressStore((state) => state.layoutMode);
@@ -117,10 +115,7 @@ export function LessonShell({ user }: { user: SessionUser }) {
 
   return (
     <div className="flex h-full flex-col">
-      <ProgressSync userId={user.id} />
-
       <AppHeader
-        user={user}
         lessonIndex={lessonIndex}
         lessonTitle={lesson.title}
         stepTitle={step.title}
