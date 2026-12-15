@@ -117,6 +117,12 @@ Next.js 12 の Pages Router）ため、ステップに `runtime: "next"` を指�
   `notFound()`・`metadata.title`・async な Server Component（`use()` で待つ）を再現。疑似ブラウザのバー（戻る・タブ・URL 欄）付き
 - `/index.js` … ステップのファイル一覧から作るルート表
 
+**Next.js のステップでは、コードを編集するたびにプレビューを読み込み直します**
+（`src/components/sandbox/next-preview-refresher.tsx`）。Sandpack は編集したファイルだけを差し替える
+ホットリロードを行いますが、ランタイムのルート表が古いページ関数を握ったままになり、
+編集が画面に反映されないためです。表示中の URL と戻る履歴はランタイムが sessionStorage に
+ステップごとに保存しているので、読み込み直しても元のページに戻りません。
+
 本物との違い: サーバーでは動かないため、Route Handler・Server Actions・キャッシュ・`redirect` は再現しません。
 Server Component で Hooks を使ってもエラーにならないので、`"use client"` の有無は判定で確認しています。
 

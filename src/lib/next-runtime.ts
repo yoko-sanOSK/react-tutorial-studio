@@ -207,9 +207,28 @@ class Boundary extends Component {
   }
 }
 
-export function App({ routes, layouts }) {
-  const [history, setHistory] = useState(["/"]);
+// コードを編集するとプレビューは読み込み直される（アプリ側で refresh する）。
+// そのたびに "/" に戻らないよう、表示中の URL と戻る履歴を sessionStorage に残す。
+function loadHistory(storageKey) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(storageKey) || "null");
+    if (Array.isArray(saved) && saved.length > 0) return saved;
+  } catch {
+    // 読めなければ最初から
+  }
+  return ["/"];
+}
+
+export function App({ routes, layouts, storageKey }) {
+  const [history, setHistory] = useState(() => loadHistory(storageKey));
   const pathname = history[history.length - 1];
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(history));
+    } catch {
+      // 保存できなくても動作は続ける
+    }
+  }, [history, storageKey]);
   const router = {
     pathname,
     push: (href) => {
@@ -316,6 +335,7 @@ const RUNTIME_CSS = `.__browser {
 }
 
 .__tab {
+  flex-shrink: 0;
   max-width: 40%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -388,7 +408,7 @@ function segmentsOf(path: string, fileName: string): string[] {
 }
 
 /** ステップのファイル一覧から、ルート表を埋め込んだエントリ（/index.js）を作る。 */
-export function buildNextEntry(paths: string[]): string {
+export function buildNextEntry(paths: string[], storageKey: string): string {
   const pages = paths.filter((path) => /^\/app\/(.+\/)?page\.js$/.test(path));
   const layouts = paths
     .filter((path) => /^\/app\/(.+\/)?layout\.js$/.test(path))
@@ -438,13 +458,17 @@ createRoot(document.getElementById("root"), {
     if (error && error.digest === "NEXT_NOT_FOUND") return;
     console.error(error, info && info.componentStack);
   },
-}).render(<App routes={routes} layouts={layouts} />);
+}).render(
+  <App routes={routes} layouts={layouts} storageKey={${JSON.stringify(`tutorial-next-path:${storageKey}`)}} />,
+);
 `;
 }
 
 /** Next.js 用のステップのファイルに、隠しランタイム一式を足して返す。 */
 export function withNextRuntime(
   files: Record<string, LessonFile>,
+  /** ステップの保存キー（プレビューの URL をステップごとに覚えておくのに使う） */
+  storageKey: string,
 ): Record<string, LessonFile> {
   const hidden = (code: string): LessonFile => ({ code, hidden: true });
 
@@ -462,6 +486,6 @@ export function withNextRuntime(
     // react テンプレートの既定の App.js / styles.css がファイル一覧に出ないよう、空で上書きする
     "/App.js": hidden("export default function App() {\n  return null;\n}\n"),
     "/styles.css": hidden(""),
-    "/index.js": hidden(buildNextEntry(Object.keys(files))),
+    "/index.js": hidden(buildNextEntry(Object.keys(files), storageKey)),
   };
 }

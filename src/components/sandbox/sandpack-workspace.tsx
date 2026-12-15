@@ -3,6 +3,7 @@
 import { SandpackProvider } from "@codesandbox/sandpack-react";
 import { useMemo, type ReactNode } from "react";
 
+import { NextPreviewRefresher } from "@/components/sandbox/next-preview-refresher";
 import { SandpackBridge } from "@/components/sandbox/sandpack-bridge";
 import { withNextRuntime } from "@/lib/next-runtime";
 import { useProgressStore } from "@/lib/progress-store";
@@ -39,7 +40,7 @@ export function SandpackWorkspace({
       if (merged[path]) merged[path] = { ...merged[path], code };
     }
     // Next.js 用のステップは、裏で簡易ランタイム（隠しファイル）を足す
-    return step.runtime === "next" ? withNextRuntime(merged) : merged;
+    return step.runtime === "next" ? withNextRuntime(merged, storageKey) : merged;
   }, [step, storageKey]);
 
   // options も毎レンダリング作り直すと、Sandpack の再バンドル用 effect が
@@ -63,6 +64,7 @@ export function SandpackWorkspace({
       options={options}
     >
       <SandpackBridge step={step} storageKey={storageKey} />
+      {step.runtime === "next" && <NextPreviewRefresher step={step} />}
       {children}
     </SandpackProvider>
   );
