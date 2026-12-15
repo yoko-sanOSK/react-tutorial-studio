@@ -4,6 +4,8 @@ Next.js / React の初学者向け、インタラクティブなチュートリ�
 左のガイドを読み、中央のエディタでコードを編集すると、右のプレビューが即座に更新され、
 課題を満たしているかを「判定する」で確認できます。
 
+**公開版: https://react-tutorial-studio.vercel.app**
+
 ![React Tutorial Studio の画面。左にカリキュラムとガイド、中央にコードエディタ、右にプレビューが並ぶ](docs/screenshot.png)
 
 ## 主な機能
@@ -71,8 +73,13 @@ src/
 
 ## デプロイ
 
+[Vercel](https://vercel.com/) にデプロイしています（https://react-tutorial-studio.vercel.app ）。
+GitHub の `main` に push すると本番に、それ以外のブランチはプレビューとして自動でデプロイされます。
+
 ビルド結果は静的に配信されるページだけで構成されています（API ルートや環境変数はありません）。
-[Vercel](https://vercel.com/) などにリポジトリをつなげば、追加の設定なしでデプロイできます。
+Vercel の設定は既定のまま（Framework: Next.js、環境変数なし）で動きます。
+プレビュー（コードの実行）は学習者のブラウザが CodeSandbox の Sandpack に直接つなぐため、
+サーバー側の設定は不要です。
 
 ```bash
 npm run build
