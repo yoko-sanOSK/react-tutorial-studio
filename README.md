@@ -11,7 +11,7 @@ Next.js / React の初学者向け、インタラクティブなチュートリ�
 - **3 ペインの学習画面** — ガイド・エディタ・プレビューを並べて表示。2 カラムへの切り替えや、スマートフォン幅でのタブ切り替えにも対応
 - **リアルタイムプレビュー** — ブラウザ内で React を実行する [Sandpack](https://sandpack.codesandbox.io/) を使い、入力をやめると自動で再描画
 - **課題の判定とヒント** — 「判定する」でクリア条件を確認し、足りない点を具体的に表示。クリアするとお祝いのモーダルが出る
-- **13 ステップのカリキュラム** — JSX → Props → useState → リストと条件分岐 → ファイル分割まで、5 レッスンで順に学べる
+- **24 ステップのカリキュラム** — 基礎編（JSX → Props → useState → リストと条件分岐 → ファイル分割）と、応用編（フォーム → 配列の状態 → 状態のリフトアップ → useEffect → 総まとめの TODO アプリ）の 10 レッスンで順に学べる
 - **進捗の自動保存** — 現在地・クリア状況・編集中のコードをブラウザに保存し、再読み込みしても続きから再開できる
 
 サーバー・データベース・ログイン・環境変数は**不要**です。アプリはブラウザだけで完結し、
@@ -56,7 +56,9 @@ src/
 │   ├── sandbox/             … Sandpack の組み込み
 │   └── ui/                  … shadcn/ui
 ├── lib/
-│   ├── lessons.ts           … カリキュラムのデータ（全レッスン）
+│   ├── lessons.ts           … カリキュラムのデータ（基礎編 Lesson 1〜5）と全体の並び
+│   ├── lessons-practice.ts  … 応用編 Lesson 6〜10
+│   ├── lesson-styles.ts     … 各ステップの styles.css に入れる共通スタイル
 │   ├── validation.ts        … 課題の判定ロジック
 │   ├── progress-store.ts    … 進捗の永続化（LocalStorage）
 │   └── workspace-store.ts   … 現在のステップの一時状態
@@ -94,7 +96,7 @@ Sandpack のバンドラークライアントと iframe のハンドシェイク
 
 ## レッスンを追加・編集するには
 
-1. `src/lib/lessons.ts` にステップを足す（`description` / `points` / `task` / `hint` はマークダウン）
+1. `src/lib/lessons.ts`（基礎編）か `src/lib/lessons-practice.ts`（応用編）にステップを足す（`description` / `points` / `task` / `hint` はマークダウン）
 2. `checks` にクリア条件を書く。**判定前にコメントは除去される**ので、
    初期コード内の指示文（例:「ここに `<h1>` で Hello World と表示しよう」）で
    誤クリアする心配はありません
