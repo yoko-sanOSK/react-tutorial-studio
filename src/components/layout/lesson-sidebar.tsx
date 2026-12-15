@@ -5,7 +5,7 @@ import { Circle, CircleCheckBig, CirclePlay, RotateCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { LESSONS, TOTAL_STEPS, stepKey } from "@/lib/lessons";
+import { LESSONS, TOTAL_STEPS, TRACK_LABELS, stepKey, trackOf } from "@/lib/lessons";
 import { useProgressStore } from "@/lib/progress-store";
 import { cn } from "@/lib/utils";
 
@@ -58,6 +58,16 @@ export function LessonSidebar({ onNavigate, className }: LessonSidebarProps) {
       <nav className="min-h-0 flex-1 overflow-auto p-2" aria-label="レッスン一覧">
         {LESSONS.map((lesson, lessonIndex) => (
           <section key={lesson.id} className="mb-3 last:mb-0">
+            {trackOf(lesson) !== trackOf(LESSONS[lessonIndex - 1]) && (
+              <h2
+                className={cn(
+                  "px-2 pb-1 text-[11px] font-semibold tracking-wide text-foreground/70",
+                  lessonIndex > 0 && "mt-4 border-t pt-3",
+                )}
+              >
+                {TRACK_LABELS[lesson.track ?? "react"]}
+              </h2>
+            )}
             <p className="px-2 py-1 text-xs font-medium text-muted-foreground">
               Lesson {lessonIndex + 1}. {lesson.title}
             </p>

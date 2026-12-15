@@ -36,6 +36,23 @@ const baseComponents: Components = {
   ol: ({ children }) => (
     <ol className="list-decimal space-y-1 pl-5">{children}</ol>
   ),
+  // 解説が長いステップ用の小見出しと表（remark-gfm の表記法）
+  h3: ({ children }) => (
+    <h3 className="pt-2 text-sm font-semibold text-foreground">{children}</h3>
+  ),
+  table: ({ children }) => (
+    <div className="overflow-x-auto rounded-md border">
+      <table className="w-full border-collapse text-xs">{children}</table>
+    </div>
+  ),
+  th: ({ children }) => (
+    <th className="border-b bg-muted/60 px-2 py-1.5 text-left font-semibold whitespace-nowrap text-foreground">
+      {children}
+    </th>
+  ),
+  td: ({ children }) => (
+    <td className="border-b px-2 py-1.5 align-top">{children}</td>
+  ),
   strong: ({ children }) => (
     <strong className="font-semibold text-foreground">{children}</strong>
   ),

@@ -518,6 +518,306 @@ export default function App() {
 }
 `,
   },
+
+  "next-setup/create-app": {
+    "/app/page.js": `export default function Home() {
+  return (
+    <main>
+      <h1>はじめての Next.js</h1>
+      <p>Next.js を勉強中の学生です。</p>
+    </main>
+  );
+}
+`,
+  },
+
+  "next-setup/setup-questions": {
+    "/answers.js": `export const answers = {
+  projectName: "my-app",
+  useRecommendedDefaults: false,
+  typescript: false,
+  linter: "eslint",
+  reactCompiler: false,
+  tailwind: false,
+  srcDir: false,
+  cacheComponents: true,
+  importAlias: "@/*",
+  agentsMd: true,
+  agentFeedback: false,
+};
+`,
+  },
+
+  "next-setup/generated-files": {
+    "/app/layout.js": `import "./globals.css";
+
+export const metadata = {
+  title: "はじめての Next.js",
+  description: "練習用のサイトです",
+};
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="ja">
+      <body>{children}</body>
+    </html>
+  );
+}
+`,
+  },
+
+  "app-router/first-page": {
+    "/app/page.js": `export default function Home() {
+  return <h1>ようこそ</h1>;
+}
+`,
+  },
+
+  "app-router/add-page": {
+    "/app/about/page.js": `export default function About() {
+  return <h1>自己紹介</h1>;
+}
+`,
+  },
+
+  "app-router/layout": {
+    "/app/layout.js": `import "./globals.css";
+
+export const metadata = { title: "My Site" };
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="ja">
+      <body>
+        <header>
+          <strong>My Site</strong>
+        </header>
+        {children}
+      </body>
+    </html>
+  );
+}
+`,
+  },
+
+  "routing/link": {
+    "/app/layout.js": `import Link from "next/link";
+import "./globals.css";
+
+export const metadata = { title: "My Site" };
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="ja">
+      <body>
+        <header>
+          <strong>My Site</strong>
+          <Link href="/">ホーム</Link>
+          <Link href="/about">自己紹介</Link>
+        </header>
+        {children}
+      </body>
+    </html>
+  );
+}
+`,
+  },
+
+  "routing/dynamic-route": {
+    "/app/posts/[id]/page.js": `export default async function PostPage({ params }) {
+  const { id } = await params;
+
+  return (
+    <main>
+      <h1>記事ページ</h1>
+      <p>記事ID: {id}</p>
+    </main>
+  );
+}
+`,
+  },
+
+  "routing/not-found": {
+    "/app/posts/[id]/page.js": `import { notFound } from "next/navigation";
+import { getPost } from "../../../lib/posts";
+
+export default async function PostPage({ params }) {
+  const { id } = await params;
+  const post = await getPost(id);
+  if (!post) notFound();
+
+  return (
+    <main>
+      <h1>{post.title}</h1>
+      <p>{post.body}</p>
+    </main>
+  );
+}
+`,
+  },
+
+  "server-client/use-client": {
+    "/app/LikeButton.js": `"use client";
+
+import { useState } from "react";
+
+export default function LikeButton() {
+  const [likes, setLikes] = useState(0);
+
+  return <button onClick={() => setLikes(likes + 1)}>👍 いいね {likes}</button>;
+}
+`,
+  },
+
+  "server-client/pass-props": {
+    "/app/page.js": `import { getUser } from "../lib/user";
+import Greeting from "./Greeting";
+
+export default async function Home() {
+  const user = await getUser();
+
+  return (
+    <main>
+      <h1>マイページ</h1>
+      <Greeting name={user.name} points={user.points} />
+    </main>
+  );
+}
+`,
+  },
+
+  "server-client/use-pathname": {
+    "/app/NavLinks.js": `"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const LINKS = [
+  { href: "/", label: "ホーム" },
+  { href: "/about", label: "自己紹介" },
+  { href: "/contact", label: "お問い合わせ" },
+];
+
+export default function NavLinks() {
+  const pathname = usePathname();
+
+  return (
+    <nav>
+      {LINKS.map((link) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          className={pathname === link.href ? "active" : ""}
+        >
+          {link.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+`,
+  },
+
+  "data-and-metadata/fetch-data": {
+    "/app/page.js": `import { getProducts } from "../lib/products";
+
+export default async function Home() {
+  const products = await getProducts();
+
+  return (
+    <main>
+      <h1>商品一覧</h1>
+      <ul>
+        {products.map((product) => (
+          <li key={product.id}>
+            {product.name}（{product.price}円）
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+`,
+    "/app/loading.js": `export default function Loading() {
+  return <p>読み込み中...</p>;
+}
+`,
+  },
+
+  "data-and-metadata/suspense": {
+    "/app/page.js": `import { Suspense } from "react";
+import Reviews from "./Reviews";
+
+export default function ProductPage() {
+  return (
+    <main>
+      <h1>ワイヤレスイヤホン</h1>
+      <p>価格: 12,800円</p>
+      <h2>レビュー</h2>
+      <Suspense fallback={<p>レビューを読み込み中...</p>}>
+        <Reviews />
+      </Suspense>
+    </main>
+  );
+}
+`,
+  },
+
+  "data-and-metadata/metadata": {
+    "/app/about/page.js": `export const metadata = {
+  title: "ショップについて",
+  description: "文房具のお店です",
+};
+
+export default function About() {
+  return (
+    <main>
+      <h1>ショップについて</h1>
+      <p>文房具を扱う小さなお店です。</p>
+    </main>
+  );
+}
+`,
+  },
+
+  "data-and-metadata/mini-blog": {
+    "/app/page.js": `import Link from "next/link";
+import { getPosts } from "../lib/posts";
+
+export default async function Home() {
+  const posts = await getPosts();
+
+  return (
+    <main>
+      <h1>記事一覧</h1>
+      <ul>
+        {posts.map((post) => (
+          <li key={post.id}>
+            <Link href={"/posts/" + post.id}>{post.title}</Link>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+`,
+    "/app/posts/[id]/page.js": `import { notFound } from "next/navigation";
+import { getPost } from "../../../lib/posts";
+
+export default async function PostPage({ params }) {
+  const { id } = await params;
+  const post = await getPost(id);
+  if (!post) notFound();
+
+  return (
+    <main>
+      <h1>{post.title}</h1>
+      <p>{post.body}</p>
+    </main>
+  );
+}
+`,
+  },
 };
 
 let failures = 0;

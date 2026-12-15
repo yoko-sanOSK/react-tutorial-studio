@@ -4,6 +4,7 @@ import { SandpackProvider } from "@codesandbox/sandpack-react";
 import { useMemo, type ReactNode } from "react";
 
 import { SandpackBridge } from "@/components/sandbox/sandpack-bridge";
+import { withNextRuntime } from "@/lib/next-runtime";
 import { useProgressStore } from "@/lib/progress-store";
 import type { Step } from "@/types/lesson";
 
@@ -33,13 +34,12 @@ export function SandpackWorkspace({
    */
   const files = useMemo(() => {
     const draft = useProgressStore.getState().drafts[storageKey];
-    if (!draft) return step.files;
-
     const merged = { ...step.files };
-    for (const [path, code] of Object.entries(draft)) {
+    for (const [path, code] of Object.entries(draft ?? {})) {
       if (merged[path]) merged[path] = { ...merged[path], code };
     }
-    return merged;
+    // Next.js 用のステップは、裏で簡易ランタイム（隠しファイル）を足す
+    return step.runtime === "next" ? withNextRuntime(merged) : merged;
   }, [step, storageKey]);
 
   // options も毎レンダリング作り直すと、Sandpack の再バンドル用 effect が

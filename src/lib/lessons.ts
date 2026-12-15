@@ -1,7 +1,8 @@
 import { callArgWindows, countMatches } from "@/lib/validation";
 import { BASE_CSS } from "@/lib/lesson-styles";
 import { PRACTICE_LESSONS } from "@/lib/lessons-practice";
-import type { Lesson, LessonCursor, Step } from "@/types/lesson";
+import { NEXT_LESSONS } from "@/lib/lessons-next";
+import type { Lesson, LessonCursor, Step, Track } from "@/types/lesson";
 
 
 const JSX_BASICS: Lesson = {
@@ -894,7 +895,18 @@ export const LESSONS: Lesson[] = [
   LIST_AND_CONDITION,
   MULTI_FILE,
   ...PRACTICE_LESSONS,
+  ...NEXT_LESSONS,
 ];
+
+/** サイドバーに出す「編」の見出し。 */
+export const TRACK_LABELS: Record<Track, string> = {
+  react: "React 編",
+  next: "Next.js 編",
+};
+
+/** レッスンの属する編（未指定は React 編）。 */
+export const trackOf = (lesson: Lesson | undefined): Track | undefined =>
+  lesson ? (lesson.track ?? "react") : undefined;
 
 export const FIRST_CURSOR: LessonCursor = {
   lessonId: LESSONS[0].id,

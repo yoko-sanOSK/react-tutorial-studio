@@ -78,13 +78,25 @@ export type Step = {
   files: Record<string, LessonFile>;
   /** 最初に開くファイル。未指定なら files の先頭 */
   activeFile?: string;
+  /**
+   * プレビューの実行方法。
+   * - "react"（既定）: Sandpack の react テンプレートをそのまま使う
+   * - "next": `app/` フォルダの構成からページを組み立てる簡易 Next.js ランタイムを裏で足す
+   *   （src/lib/next-runtime.ts）
+   */
+  runtime?: "react" | "next";
 };
+
+/** サイドバーで見出しを分ける「編」。 */
+export type Track = "react" | "next";
 
 /** サイドバーに並ぶレッスン1件。 */
 export type Lesson = {
   id: string;
   title: string;
   summary: string;
+  /** どの編に属するか。未指定なら "react" */
+  track?: Track;
   steps: Step[];
 };
 

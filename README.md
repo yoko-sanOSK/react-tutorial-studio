@@ -11,7 +11,9 @@ Next.js / React の初学者向け、インタラクティブなチュートリ�
 - **3 ペインの学習画面** — ガイド・エディタ・プレビューを並べて表示。2 カラムへの切り替えや、スマートフォン幅でのタブ切り替えにも対応
 - **リアルタイムプレビュー** — ブラウザ内で React を実行する [Sandpack](https://sandpack.codesandbox.io/) を使い、入力をやめると自動で再描画
 - **課題の判定とヒント** — 「判定する」でクリア条件を確認し、足りない点を具体的に表示。クリアするとお祝いのモーダルが出る
-- **24 ステップのカリキュラム** — 基礎編（JSX → Props → useState → リストと条件分岐 → ファイル分割）と、応用編（フォーム → 配列の状態 → 状態のリフトアップ → useEffect → 総まとめの TODO アプリ）の 10 レッスンで順に学べる
+- **40 ステップのカリキュラム（15 レッスン）**
+  - **React 編**（Lesson 1〜10）… JSX → Props → useState → リストと条件分岐 → ファイル分割 → フォーム → 配列の状態 → 状態のリフトアップ → useEffect → 総まとめの TODO アプリ
+  - **Next.js 編**（Lesson 11〜15）… プロジェクトの立ち上げ（create-next-app の質問シミュレーター付き）→ App Router の基本 → ページ遷移と動的ルート → Server / Client Components → データ取得とメタデータ
 - **進捗の自動保存** — 現在地・クリア状況・編集中のコードをブラウザに保存し、再読み込みしても続きから再開できる
 
 サーバー・データベース・ログイン・環境変数は**不要**です。アプリはブラウザだけで完結し、
@@ -56,8 +58,10 @@ src/
 │   ├── sandbox/             … Sandpack の組み込み
 │   └── ui/                  … shadcn/ui
 ├── lib/
-│   ├── lessons.ts           … カリキュラムのデータ（基礎編 Lesson 1〜5）と全体の並び
-│   ├── lessons-practice.ts  … 応用編 Lesson 6〜10
+│   ├── lessons.ts           … カリキュラムのデータ（React 編の基礎 Lesson 1〜5）と全体の並び
+│   ├── lessons-practice.ts  … React 編の応用 Lesson 6〜10
+│   ├── lessons-next.ts      … Next.js 編 Lesson 11〜15
+│   ├── next-runtime.ts      … Next.js 編のプレビューを動かす簡易ランタイム
 │   ├── lesson-styles.ts     … 各ステップの styles.css に入れる共通スタイル
 │   ├── validation.ts        … 課題の判定ロジック
 │   ├── progress-store.ts    … 進捗の永続化（LocalStorage）
@@ -94,9 +98,24 @@ Sandpack のバンドラークライアントと iframe のハンドシェイク
 `SandpackProvider` の `files` / `options` を毎レンダリング作り直すと、内部状態がリセットされたり
 再バンドルのデバウンスが永久にリセットされたりします。`useMemo` で参照を固定してください。
 
+### Next.js 編のプレビューは簡易ランタイムで動かしている
+
+Sandpack には本物の Next.js（App Router）を動かすテンプレートがない（組み込みの `nextjs` は
+Next.js 12 の Pages Router）ため、ステップに `runtime: "next"` を指定すると、
+`src/lib/next-runtime.ts` が react テンプレートの上に次の隠しファイルを足します。
+
+- `/node_modules/next/link.js` などの代わりの部品 … 学習者は本物どおり `import Link from "next/link"` と書ける。
+  **node_modules 配下は古い JSX 変換で扱われるため、ここには JSX を書かない**（`createElement` を使う）
+- `/__runtime.js` … `app/` のファイル構成からルーティングし、レイアウトの入れ子・`loading.js`・
+  `notFound()`・`metadata.title`・async な Server Component（`use()` で待つ）を再現。疑似ブラウザのバー（戻る・タブ・URL 欄）付き
+- `/index.js` … ステップのファイル一覧から作るルート表
+
+本物との違い: サーバーでは動かないため、Route Handler・Server Actions・キャッシュ・`redirect` は再現しません。
+Server Component で Hooks を使ってもエラーにならないので、`"use client"` の有無は判定で確認しています。
+
 ## レッスンを追加・編集するには
 
-1. `src/lib/lessons.ts`（基礎編）か `src/lib/lessons-practice.ts`（応用編）にステップを足す（`description` / `points` / `task` / `hint` はマークダウン）
+1. `src/lib/lessons.ts`（React 編の基礎）・`src/lib/lessons-practice.ts`（React 編の応用）・`src/lib/lessons-next.ts`（Next.js 編）にステップを足す（`description` / `points` / `task` / `hint` はマークダウン）。Next.js のステップには `runtime: "next"` を付け、`app/` 以下にファイルを置く
 2. `checks` にクリア条件を書く。**判定前にコメントは除去される**ので、
    初期コード内の指示文（例:「ここに `<h1>` で Hello World と表示しよう」）で
    誤クリアする心配はありません
