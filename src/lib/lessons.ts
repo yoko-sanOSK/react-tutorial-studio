@@ -949,6 +949,28 @@ export const TOTAL_STEPS = LESSONS.reduce(
 export const stepKey = (lessonId: string, stepId: string) =>
   `${lessonId}/${stepId}`;
 
+/** 今のカリキュラムに存在する全ステップの保存キー。保存データの整理と、クリア数の計算に使う。 */
+export const ALL_STEP_KEYS: ReadonlySet<string> = new Set(
+  LESSONS.flatMap((lesson) => lesson.steps.map((step) => stepKey(lesson.id, step.id))),
+);
+
+/**
+ * ステップを改名したときの「旧キー → 新キー」。
+ *
+ * レッスンやステップの id を変えたら、ここに1行足すこと。保存済みのクリア記録と
+ * 下書きが新しいステップに引き継がれる（src/lib/progress-sanitize.ts）。
+ * 削除したステップは何もしなくてよい（読み込み時に自動で取り除かれる）。
+ */
+export const STEP_KEY_RENAMES: Readonly<Record<string, string>> = {};
+
+/** 保存キーからステップを探す（存在しなければ undefined）。 */
+export function findStepByKey(key: string): Step | undefined {
+  const [lessonId, stepId] = key.split("/");
+  return LESSONS.find((lesson) => lesson.id === lessonId)?.steps.find(
+    (step) => step.id === stepId,
+  );
+}
+
 /** カーソルの指すステップの保存キー。 */
 export function cursorKey(cursor: LessonCursor): string {
   const lesson = findLesson(cursor.lessonId);

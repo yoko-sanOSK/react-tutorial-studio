@@ -41,6 +41,7 @@ http://localhost:3000 を開きます。
 | `npm run build` | 本番ビルド（型チェックを含む） |
 | `npm run lint` | ESLint |
 | `npm run verify:checks` | 全ステップの判定条件を、初期コードと模範解答の両方で検証 |
+| `npm run verify:progress` | 保存済みの進捗データを今のカリキュラムに合わせて整える処理を検証 |
 
 ## 技術スタック
 
@@ -67,6 +68,7 @@ src/
 │   ├── lesson-styles.ts     … 各ステップの styles.css に入れる共通スタイル
 │   ├── validation.ts        … 課題の判定ロジック
 │   ├── progress-store.ts    … 進捗の永続化（LocalStorage）
+│   ├── progress-sanitize.ts … 保存済みの進捗を今のカリキュラムに合わせて整える
 │   └── workspace-store.ts   … 現在のステップの一時状態
 └── types/                   … Lesson / Step / Check などの型
 ```
@@ -133,6 +135,7 @@ Server Component で Hooks を使ってもエラーにならないので、`"use
    初期コード内の指示文（例:「ここに `<h1>` で Hello World と表示しよう」）で
    誤クリアする心配はありません
 3. `scripts/verify-checks.ts` に模範解答を追加し、`npm run verify:checks` を通す
+4. 既存のレッスンやステップの id を変えたときは、`src/lib/lessons.ts` の `STEP_KEY_RENAMES` に旧キー → 新キーを足す
 
 ---
 
@@ -159,16 +162,21 @@ Server Component で Hooks を使ってもエラーにならないので、`"use
 **B 案を足すときも既存の `checks` は書き換え不要**です。
 `CheckContext` に DOM 由来の情報を足し、`runChecks` を非同期化すれば載せられます。
 
-### 進捗データの互換性 — 保留
+### 進捗データの互換性 — 対応済み
 
-進捗は `clearedStepKeys`（`lessonId/stepId` の配列）で LocalStorage に保存しています。
-ステップ ID で保存しているため既存のクリア状況は残りますが、
-**カリキュラムの構成を変えると「全 N ステップ中◯」の分母が変わり、
-既存ユーザーには進捗率が下がって見えます**。
+進捗は `clearedStepKeys`（`lessonId/stepId` の配列）と下書きを LocalStorage に保存しています
+（キー `react-tutorial-studio/progress`。**キー名は変えないこと**。変えると全員の進捗が消えます）。
+読み込むたびに `src/lib/progress-sanitize.ts` の `sanitizeProgress()` を通し、今のカリキュラムに合わせて整えます。
 
-`normalizeCursor()` があるので壊れはしません（範囲外のカーソルは丸められます）が、
-正式にリリースする段階では `progress-store.ts` の `persist` の `version` を上げ、
-`migrate` でデータを移行する対応が必要です。現状は開発中のため保留しています。
+- 存在しないステップのクリア記録・下書き、存在しないファイルの下書きは取り除く（「○ / N ステップ」の数がずれない）
+- 範囲外のカーソルは丸め、壊れた値は初期値に戻す
+
+カリキュラムを変えるときは次のとおりです。
+
+- **ステップを追加・削除する** … 何もしなくてよい（削除したステップの記録は自動で取り除かれる）
+- **レッスンやステップの id を変える（改名）** … `src/lib/lessons.ts` の `STEP_KEY_RENAMES` に
+  `"旧lessonId/旧stepId": "新lessonId/新stepId"` を1行足す。クリア記録と下書きが引き継がれる
+- 確認は `npm run verify:progress`
 
 ---
 

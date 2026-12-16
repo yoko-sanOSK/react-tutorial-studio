@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "verify:checks": "npx --yes tsx scripts/verify-checks.ts"
+    "verify:checks": "npx --yes tsx scripts/verify-checks.ts",
+    "verify:progress": "npx --yes tsx scripts/verify-progress.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

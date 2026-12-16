@@ -3,21 +3,18 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { FIRST_CURSOR } from "@/lib/lessons";
+import {
+  INITIAL_PROGRESS,
+  sanitizeProgress,
+  type PersistedProgress,
+  type StepDraft,
+} from "@/lib/progress-sanitize";
 import type { LayoutMode } from "@/types/layout";
 import type { LessonCursor } from "@/types/lesson";
 
-/** ステップごとの「ファイルパス -> 編集後のコード」。初期コードと違うものだけ持つ。 */
-export type StepDraft = Record<string, string>;
+export type { StepDraft };
 
-type PersistedState = {
-  cursor: LessonCursor;
-  layoutMode: LayoutMode;
-  sidebarOpen: boolean;
-  /** クリア済みステップの保存キー（`lessonId/stepId`） */
-  clearedStepKeys: string[];
-  drafts: Record<string, StepDraft>;
-};
+type PersistedState = PersistedProgress;
 
 type ProgressState = PersistedState & {
   /** 「学習状況をリセット」したときに増える。Sandpack を貼り直すための印。 */
@@ -32,13 +29,7 @@ type ProgressState = PersistedState & {
   resetProgress: () => void;
 };
 
-const INITIAL: PersistedState = {
-  cursor: FIRST_CURSOR,
-  layoutMode: "three",
-  sidebarOpen: true,
-  clearedStepKeys: [],
-  drafts: {},
-};
+const INITIAL: PersistedState = INITIAL_PROGRESS;
 
 const sameDraft = (a: StepDraft, b: StepDraft) => {
   const keys = Object.keys(a);
@@ -84,8 +75,14 @@ export const useProgressStore = create<ProgressState>()(
         set((state) => ({ ...INITIAL, resetNonce: state.resetNonce + 1 })),
     }),
     {
+      // キー名は変えないこと（変えると全員の進捗が消える）
       name: "react-tutorial-studio/progress",
-      version: 1,
+      // 2: 読み込み時にカリキュラムに合わせて整えるようにした（データの形は 1 と同じ）
+      version: 2,
+      // 古い版の保存データを受け入れる。形の違いは下の merge で吸収する
+      migrate: (persisted) => persisted as PersistedState,
+      // 読み込むたびに、改名・削除されたステップや範囲外のカーソルを今のカリキュラムに合わせる
+      merge: (persisted, current) => ({ ...current, ...sanitizeProgress(persisted) }),
       // SSR 時には localStorage が無いので、参照は遅延させる
       storage: createJSONStorage(() =>
         typeof window === "undefined" ? undefined! : window.localStorage,

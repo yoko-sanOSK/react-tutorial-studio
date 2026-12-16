@@ -5,7 +5,14 @@ import { Circle, CircleCheckBig, CirclePlay, RotateCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { LESSONS, TOTAL_STEPS, TRACK_LABELS, stepKey, trackOf } from "@/lib/lessons";
+import {
+  ALL_STEP_KEYS,
+  LESSONS,
+  TOTAL_STEPS,
+  TRACK_LABELS,
+  stepKey,
+  trackOf,
+} from "@/lib/lessons";
 import { useProgressStore } from "@/lib/progress-store";
 import { cn } from "@/lib/utils";
 
@@ -21,8 +28,9 @@ export function LessonSidebar({ onNavigate, className }: LessonSidebarProps) {
   const clearedStepKeys = useProgressStore((state) => state.clearedStepKeys);
   const resetProgress = useProgressStore((state) => state.resetProgress);
 
+  // 今のカリキュラムにあるステップだけを数える（読み込み時にも整理しているが、念のため）
   const cleared = useMemo(
-    () => new Set(clearedStepKeys),
+    () => new Set(clearedStepKeys.filter((key) => ALL_STEP_KEYS.has(key))),
     [clearedStepKeys],
   );
 
