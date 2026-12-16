@@ -15,6 +15,7 @@
  * 再現しないもの: 本物のサーバー（Route Handler / Server Actions / キャッシュ / redirect）。
  * Server Component で Hooks を使ったときのエラーも出ないので、判定側で指摘する。
  */
+import { TERMINAL_STATE_PATH } from "@/lib/terminal/state";
 import type { LessonFile } from "@/types/lesson";
 
 const ROUTER_CONTEXT = String.raw`import { createContext } from "react";
@@ -219,7 +220,25 @@ function loadHistory(storageKey) {
   return ["/"];
 }
 
-export function App({ routes, layouts, storageKey }) {
+// 疑似ターミナルのステップで、まだ npm run dev していないときの画面（Chrome の接続エラー風）
+function ServerDown() {
+  return (
+    <div className="__down">
+      <div className="__down-icon">☹</div>
+      <h1>このサイトにアクセスできません</h1>
+      <p>
+        <strong>localhost</strong> で接続が拒否されました。
+      </p>
+      <p className="__down-code">ERR_CONNECTION_REFUSED</p>
+      <p className="__down-hint">
+        ターミナルでプロジェクトのフォルダに移動し、<code>npm run dev</code> を実行すると、
+        ここに作ったアプリが表示されます。
+      </p>
+    </div>
+  );
+}
+
+export function App({ routes, layouts, storageKey, serverRunning = true }) {
   const [history, setHistory] = useState(() => loadHistory(storageKey));
   const pathname = history[history.length - 1];
   useEffect(() => {
@@ -252,7 +271,7 @@ export function App({ routes, layouts, storageKey }) {
   const titled = [hit && hit.route.mod, ...[...activeLayouts].reverse().map((l) => l.mod)].find(
     (mod) => mod && mod.metadata && mod.metadata.title,
   );
-  const title = titled ? titled.metadata.title : "";
+  const title = !serverRunning ? "localhost" : titled ? titled.metadata.title : "";
   useEffect(() => {
     document.title = title;
   }, [title]);
@@ -296,7 +315,7 @@ export function App({ routes, layouts, storageKey }) {
             <input key={pathname} name="path" defaultValue={pathname} aria-label="URL" />
           </form>
         </div>
-        <div className="__page">{tree}</div>
+        <div className="__page">{serverRunning ? tree : <ServerDown />}</div>
       </div>
     </RouterContext.Provider>
   );
@@ -388,6 +407,39 @@ const RUNTIME_CSS = `.__browser {
   color: #475569;
 }
 
+.__down {
+  max-width: 520px;
+  margin: 48px auto;
+  padding: 0 24px;
+  font: 14px/1.6 system-ui, sans-serif;
+  color: #3c4043;
+}
+
+.__down-icon {
+  font-size: 40px;
+  color: #9aa0a6;
+}
+
+.__down h1 {
+  margin: 8px 0 12px;
+  font-size: 22px;
+  font-weight: 500;
+  color: #202124;
+}
+
+.__down-code {
+  font-size: 12px;
+  color: #5f6368;
+}
+
+.__down-hint {
+  margin-top: 24px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #eef6ff;
+  color: #1e3a5f;
+}
+
 .__error {
   margin: 16px;
   padding: 12px;
@@ -409,6 +461,8 @@ function segmentsOf(path: string, fileName: string): string[] {
 
 /** ステップのファイル一覧から、ルート表を埋め込んだエントリ（/index.js）を作る。 */
 export function buildNextEntry(paths: string[], storageKey: string): string {
+  // 疑似ターミナルのステップでは、開発サーバーを起動するまで「接続できません」を表示する
+  const hasTerminal = paths.includes(TERMINAL_STATE_PATH);
   const pages = paths.filter((path) => /^\/app\/(.+\/)?page\.js$/.test(path));
   const layouts = paths
     .filter((path) => /^\/app\/(.+\/)?layout\.js$/.test(path))
@@ -442,6 +496,7 @@ export function buildNextEntry(paths: string[], storageKey: string): string {
   return `import { createRoot } from "react-dom/client";
 import "./__runtime.css";
 import { App } from "./__runtime";
+${hasTerminal ? `import terminal from ".${TERMINAL_STATE_PATH.replace(/\.js$/, "")}";` : ""}
 ${imports.join("\n")}
 
 const routes = [
@@ -459,7 +514,12 @@ createRoot(document.getElementById("root"), {
     console.error(error, info && info.componentStack);
   },
 }).render(
-  <App routes={routes} layouts={layouts} storageKey={${JSON.stringify(`tutorial-next-path:${storageKey}`)}} />,
+  <App
+    routes={routes}
+    layouts={layouts}
+    storageKey={${JSON.stringify(`tutorial-next-path:${storageKey}`)}}
+    serverRunning={${hasTerminal ? "Boolean(terminal && terminal.devServer)" : "true"}}
+  />,
 );
 `;
 }

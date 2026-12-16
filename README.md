@@ -15,7 +15,7 @@ Next.js / React の初学者向け、インタラクティブなチュートリ�
 - **課題の判定とヒント** — 「判定する」でクリア条件を確認し、足りない点を具体的に表示。クリアするとお祝いのモーダルが出る
 - **40 ステップのカリキュラム（15 レッスン）**
   - **React 編**（Lesson 1〜10）… JSX → Props → useState → リストと条件分岐 → ファイル分割 → フォーム → 配列の状態 → 状態のリフトアップ → useEffect → 総まとめの TODO アプリ
-  - **Next.js 編**（Lesson 11〜15）… プロジェクトの立ち上げ（create-next-app の質問シミュレーター付き）→ App Router の基本 → ページ遷移と動的ルート → Server / Client Components → データ取得とメタデータ
+  - **Next.js 編**（Lesson 11〜15）… プロジェクトの立ち上げ（練習用ターミナルで `npx create-next-app` → `cd` → `npm run dev` を実際に打つ）→ App Router の基本 → ページ遷移と動的ルート → Server / Client Components → データ取得とメタデータ
 - **進捗の自動保存** — 現在地・クリア状況・編集中のコードをブラウザに保存し、再読み込みしても続きから再開できる
 
 サーバー・データベース・ログイン・環境変数は**不要**です。アプリはブラウザだけで完結し、
@@ -42,6 +42,7 @@ http://localhost:3000 を開きます。
 | `npm run lint` | ESLint |
 | `npm run verify:checks` | 全ステップの判定条件を、初期コードと模範解答の両方で検証 |
 | `npm run verify:progress` | 保存済みの進捗データを今のカリキュラムに合わせて整える処理を検証 |
+| `npm run verify:terminal` | 練習用ターミナルのコマンド解釈（正しい流れ・よくある間違い・質問への回答）と、その判定を検証 |
 
 ## 技術スタック
 
@@ -69,6 +70,7 @@ src/
 │   ├── validation.ts        … 課題の判定ロジック
 │   ├── progress-store.ts    … 進捗の永続化（LocalStorage）
 │   ├── progress-sanitize.ts … 保存済みの進捗を今のカリキュラムに合わせて整える
+│   ├── terminal/            … 練習用ターミナル（状態・コマンド解釈・create-next-app の再現）
 │   └── workspace-store.ts   … 現在のステップの一時状態
 └── types/                   … Lesson / Step / Check などの型
 ```
@@ -106,6 +108,19 @@ Sandpack のバンドラークライアントと iframe のハンドシェイク
 
 `SandpackProvider` の `files` / `options` を毎レンダリング作り直すと、内部状態がリセットされたり
 再バンドルのデバウンスが永久にリセットされたりします。`useMemo` で参照を固定してください。
+
+### Lesson 11 の練習用ターミナル
+
+Lesson 11-①・② は中央がエディタではなく **練習用ターミナル** です（ステップに `workspace: "terminal"`）。
+本物の npm は動かさず、`src/lib/terminal/` がコマンドを解釈して本物そっくりの出力を返します。
+
+- 対応するコマンド: `npx create-next-app@latest [名前] [--yes ほか主なオプション]`・`cd`・`ls`・`pwd`・`npm run dev`・`clear`・`help`、Ctrl+C
+- 質問の文言・順番・既定値、作成ログ、`npm run dev` の起動ログ、よくある間違い（cd 忘れ・綴り間違い・同じ名前）の
+  エラー文は、create-next-app 16.5 と npm を実際に動かして採取したものに合わせている
+- 状態は隠しファイル `/terminal-state.js` に保存する。判定・下書きの保存・リセット・プレビューはこのファイルを通して
+  既存の仕組みに乗る（判定はコメントを除いたコードを読むため、保存時に `/` を `\/` にしてコメントと誤解されないようにしている）
+- 11-① のプレビューは、`npm run dev` するまで「接続できません」を表示する（簡易ランタイムが `/terminal-state.js` を読む）
+- 出力が流れている間に打った行は予約され、流れ終わってから順に実行される（本物の端末と同じ）
 
 ### Next.js 編のプレビューは簡易ランタイムで動かしている
 

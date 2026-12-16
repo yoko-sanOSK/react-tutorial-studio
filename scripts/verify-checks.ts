@@ -8,10 +8,52 @@
  * styles.css のように一部だけ見ているファイルは最小限の内容で足りる。
  */
 import { LESSONS } from "../src/lib/lessons";
+import { answerQuestion, submitCommand } from "../src/lib/terminal/shell";
+import {
+  INITIAL_TERMINAL_STATE,
+  TERMINAL_STATE_PATH,
+  serializeTerminalState,
+  type TerminalState,
+} from "../src/lib/terminal/state";
 import { runChecks } from "../src/lib/validation";
+
+/** 疑似ターミナルのステップの模範解答は、実際にコマンドを流して作った状態ファイルにする。 */
+function terminalSolution(steps: (string | { answer: string | boolean })[]): string {
+  let state: TerminalState = INITIAL_TERMINAL_STATE;
+  for (const step of steps) {
+    state = typeof step === "string" ? submitCommand(state, step) : answerQuestion(state, step.answer);
+  }
+  return serializeTerminalState(state);
+}
 
 /** ステップの保存キー -> 差し替えるファイルの中身 */
 const SOLUTIONS: Record<string, Record<string, string>> = {
+  "next-setup/create-app": {
+    [TERMINAL_STATE_PATH]: terminalSolution([
+      "npx create-next-app@latest my-app",
+      { answer: "recommended" },
+      "cd my-app",
+      "npm run dev",
+    ]),
+  },
+
+  "next-setup/setup-questions": {
+    [TERMINAL_STATE_PATH]: terminalSolution([
+      "npx create-next-app@latest",
+      { answer: "" }, // 名前（空 Enter で my-app）
+      { answer: "customize" },
+      { answer: false }, // TypeScript
+      { answer: "eslint" },
+      { answer: false }, // React Compiler
+      { answer: false }, // Tailwind CSS
+      { answer: false }, // src/
+      { answer: true }, // Cache Components
+      { answer: false }, // import alias を変えるか
+      { answer: true }, // AGENTS.md
+      { answer: false }, // Agent feedback
+    ]),
+  },
+
   "jsx-basics/hello-world": {
     "/App.js": `export default function App() {
   return (
@@ -516,35 +558,6 @@ export default function App() {
     </div>
   );
 }
-`,
-  },
-
-  "next-setup/create-app": {
-    "/app/page.js": `export default function Home() {
-  return (
-    <main>
-      <h1>はじめての Next.js</h1>
-      <p>Next.js を勉強中の学生です。</p>
-    </main>
-  );
-}
-`,
-  },
-
-  "next-setup/setup-questions": {
-    "/answers.js": `export const answers = {
-  projectName: "my-app",
-  useRecommendedDefaults: false,
-  typescript: false,
-  linter: "eslint",
-  reactCompiler: false,
-  tailwind: false,
-  srcDir: false,
-  cacheComponents: true,
-  importAlias: "@/*",
-  agentsMd: true,
-  agentFeedback: false,
-};
 `,
   },
 

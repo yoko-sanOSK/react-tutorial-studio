@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BookOpen, CodeXml, Monitor } from "lucide-react";
+import { BookOpen, CodeXml, Monitor, SquareTerminal } from "lucide-react";
 
 import { toast } from "sonner";
 
@@ -9,6 +9,7 @@ import { ActionBar } from "@/components/layout/action-bar";
 import { AppHeader } from "@/components/layout/app-header";
 import { ClearDialog } from "@/components/layout/clear-dialog";
 import { EditorPanel } from "@/components/layout/editor-panel";
+import { TerminalPanel } from "@/components/layout/terminal-panel";
 import { GuidePanel } from "@/components/layout/guide-panel";
 import { LessonSidebar } from "@/components/layout/lesson-sidebar";
 import { PreviewPanel } from "@/components/layout/preview-panel";
@@ -150,20 +151,25 @@ export function LessonShell() {
             className="flex shrink-0 items-center gap-1 border-b bg-background px-3 py-2 lg:hidden"
             aria-label="表示するペインの切り替え"
           >
-            {PANES.map(({ key, label, icon: Icon }) => (
-              <Button
-                key={key}
-                type="button"
-                variant={activePane === key ? "secondary" : "ghost"}
-                size="sm"
-                aria-pressed={activePane === key}
-                onClick={() => setActivePane(key)}
-                className="flex-1"
-              >
-                <Icon />
-                {label}
-              </Button>
-            ))}
+            {PANES.map(({ key, label, icon: Icon }) => {
+              // 疑似ターミナルのステップでは、中央のタブを「ターミナル」と表示する
+              const isTerminal = key === "editor" && step.workspace === "terminal";
+              const TabIcon = isTerminal ? SquareTerminal : Icon;
+              return (
+                <Button
+                  key={key}
+                  type="button"
+                  variant={activePane === key ? "secondary" : "ghost"}
+                  size="sm"
+                  aria-pressed={activePane === key}
+                  onClick={() => setActivePane(key)}
+                  className="flex-1"
+                >
+                  <TabIcon />
+                  {isTerminal ? "ターミナル" : label}
+                </Button>
+              );
+            })}
           </nav>
 
           <main className="min-h-0 flex-1 overflow-hidden p-3">
@@ -202,7 +208,11 @@ export function LessonShell() {
                       "lg:grid lg:min-h-0 lg:grid-rows-[1.15fr_1fr] lg:gap-3",
                   )}
                 >
-                  <EditorPanel className={paneClass("editor")} />
+                  {step.workspace === "terminal" ? (
+                    <TerminalPanel className={paneClass("editor")} />
+                  ) : (
+                    <EditorPanel className={paneClass("editor")} />
+                  )}
                   <PreviewPanel className={paneClass("preview")} />
                 </div>
               </SandpackWorkspace>
@@ -216,6 +226,11 @@ export function LessonShell() {
             onPrev={() => prev && setCursor(prev)}
             onNext={goNext}
             onJudge={handleJudge}
+            hint={
+              step.workspace === "terminal"
+                ? "ターミナルでコマンドを打つと、プレビューが自動で更新されます"
+                : undefined
+            }
           />
         </div>
       </div>

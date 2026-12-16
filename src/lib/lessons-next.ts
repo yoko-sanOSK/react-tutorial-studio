@@ -2,13 +2,19 @@
  * Next.js 編（Lesson 11〜15）。
  *
  * プレビューは src/lib/next-runtime.ts の簡易ランタイム（`runtime: "next"`）で動かす。
- * Lesson 11-② だけは create-next-app の質問シミュレーターで、react テンプレートのまま動く。
+ * Lesson 11-①・② は中央が疑似ターミナル（`workspace: "terminal"`）。②のプレビューは react テンプレートのまま動く。
  *
  * create-next-app の質問と生成物は Next.js 16.5.1 で実際に複数の答え方で生成して確かめた内容。
  * 本物の推奨構成は TypeScript だが、このチュートリアルは .js で書く（ガイドで明記）。
  * Cache Components（推奨構成で有効）では、キャッシュしないデータ取得や動的ルートの params を
  * `<Suspense>` か loading.js で囲む必要があるため、該当ステップには loading.js を置いている。
  */
+import {
+  INITIAL_TERMINAL_STATE,
+  TERMINAL_STATE_PATH,
+  parseTerminalState,
+  serializeTerminalState,
+} from "@/lib/terminal/state";
 import type { Lesson, LessonFile } from "@/types/lesson";
 
 // ---------------------------------------------------------------------------
@@ -148,23 +154,23 @@ const exportsDefaultFunction = (code: string) =>
   /export\s+default\s+(async\s+)?function\b/.test(code);
 
 // ---------------------------------------------------------------------------
-// Lesson 11-② の質問シミュレーター（学習者には見せない App.js）
+// Lesson 11 の疑似ターミナル
 // ---------------------------------------------------------------------------
 
-const SIMULATOR_APP = String.raw`import { answers } from "./answers";
+/** 何も打っていない状態のターミナル（隠しファイル）。 */
+const terminalFile = (): LessonFile => ({
+  code: serializeTerminalState(INITIAL_TERMINAL_STATE),
+  hidden: true,
+});
 
-// 「Yes, use recommended defaults」を選んだときの構成（Next.js 16.5）
-const RECOMMENDED = {
-  typescript: true,
-  linter: "eslint",
-  reactCompiler: false,
-  tailwind: true,
-  srcDir: false,
-  cacheComponents: true,
-  importAlias: "@/*",
-  agentsMd: true,
-  agentFeedback: true,
+/** 判定用: ターミナルの状態ファイルから、最後に作ったプロジェクトの答えを取り出す。 */
+const lastAnswers = (code: string) => {
+  const state = parseTerminalState(code);
+  return state.lastProject ? state.projects[state.lastProject] : undefined;
 };
+
+/** Lesson 11-② のプレビュー（学習者には見せない App.js）。ターミナルで作ったプロジェクトの中身を表示する。 */
+const SIMULATOR_APP = String.raw`import terminal from "./terminal-state";
 
 const yn = (value) => (value ? "Yes" : "No");
 const LINTERS = { eslint: "ESLint", biome: "Biome", none: "None" };
@@ -194,115 +200,66 @@ function drawTree(root, paths) {
 }
 
 export default function App() {
-  const a = answers.useRecommendedDefaults
-    ? { ...answers, ...RECOMMENDED }
-    : { ...RECOMMENDED, ...answers };
-  const name = a.projectName || "my-app";
-  const badLinter = !LINTERS[a.linter];
-
-  const transcript = [
-    "$ npx create-next-app@latest",
-    "✔ What is your project named? … " + name,
-    "✔ Would you like to use the recommended Next.js defaults? … " +
-      (answers.useRecommendedDefaults
-        ? "Yes, use recommended defaults"
-        : "No, customize settings"),
+  const path = terminal.lastProject;
+  const d = terminal.lastDescription;
+  if (!path || !d) {
+    return (
+      <div className="sim empty">
+        <p>
+          左のターミナルで <code>npx create-next-app@latest</code> を実行し、質問に最後まで答えると、
+          作られるプロジェクトの中身がここに表示されます。
+        </p>
+      </div>
+    );
+  }
+  const a = terminal.projects[path];
+  const name = path.split("/").pop();
+  const rows = [
+    ["TypeScript", yn(a.typescript)],
+    ["Linter", LINTERS[a.linter]],
+    ["React Compiler", yn(a.reactCompiler)],
+    ["Tailwind CSS", yn(a.tailwind)],
+    ["src/ directory", yn(a.srcDir)],
+    ["Cache Components", yn(a.cacheComponents)],
+    ["import alias", a.importAlias],
+    ["AGENTS.md", yn(a.agentsMd)],
+    ["Agent feedback", yn(a.agentFeedback)],
   ];
-  if (!answers.useRecommendedDefaults) {
-    transcript.push(
-      "✔ Would you like to use TypeScript? … " + yn(a.typescript),
-      "✔ Which linter would you like to use? … " + (LINTERS[a.linter] || "（不明な値）"),
-      "✔ Would you like to use React Compiler? … " + yn(a.reactCompiler),
-      "✔ Would you like to use Tailwind CSS? … " + yn(a.tailwind),
-      "✔ Would you like your code inside a src/ directory? … " + yn(a.srcDir),
-      "✔ Would you like to use Cache Components? … " + yn(a.cacheComponents),
-      "✔ Would you like to customize the import alias (@/* by default)? … " +
-        yn(a.importAlias !== "@/*"),
-      ...(a.importAlias !== "@/*"
-        ? ["✔ What import alias would you like configured? … " + a.importAlias]
-        : []),
-      "✔ Would you like to include AGENTS.md to guide coding agents? … " + yn(a.agentsMd),
-      "✔ Would you like to help improve Next.js by letting agents prepare anonymized feedback? … " +
-        yn(a.agentFeedback),
-    );
-  }
-
-  const ext = a.typescript ? "tsx" : "js";
-  const app = a.srcDir ? "src/app" : "app";
-  const files = [".gitignore", "README.md", "package.json"];
-  if (a.agentsMd) files.push("AGENTS.md");
-  if (a.typescript) files.push("tsconfig.json", "next-env.d.ts", "next.config.ts");
-  else files.push("jsconfig.json", "next.config.mjs");
-  if (a.linter === "eslint") files.push("eslint.config.mjs");
-  if (a.linter === "biome") files.push("biome.json");
-  files.push(app + "/favicon.ico", app + "/globals.css", app + "/layout." + ext, app + "/page." + ext);
-  if (!a.tailwind) files.push(app + "/page.module.css");
-  for (const svg of ["file", "globe", "next", "vercel", "window"]) files.push("public/" + svg + ".svg");
-
-  const options = [];
-  if (a.cacheComponents) options.push("  cacheComponents: true,", "  partialPrefetching: true,");
-  if (a.reactCompiler) options.push("  reactCompiler: true,");
-  if (a.tailwind) {
-    options.push(
-      "  turbopack: {",
-      "    rules: {",
-      '      "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },',
-      "    },",
-      "  },",
-    );
-  }
-  const config = [
-    ...(a.typescript
-      ? ['import type { NextConfig } from "next";', "", "const nextConfig: NextConfig = {"]
-      : ["/** @type {import('next').NextConfig} */", "const nextConfig = {"]),
-    "  /* config options here */",
-    ...options,
-    "};",
-    "",
-    "export default nextConfig;",
-  ].join("\n");
-
-  const devDeps = [];
-  if (a.tailwind) devDeps.push("@tailwindcss/turbopack", "tailwindcss");
-  if (a.typescript) devDeps.push("@types/node", "@types/react", "@types/react-dom", "typescript");
-  if (a.linter === "eslint") devDeps.push("eslint", "eslint-config-next");
-  if (a.linter === "biome") devDeps.push("@biomejs/biome");
-  if (a.reactCompiler) devDeps.push("babel-plugin-react-compiler");
-
-  const scripts = ['"dev": "next dev"', '"build": "next build"', '"start": "next start"'];
-  if (a.linter === "eslint") scripts.push('"lint": "eslint"');
-  if (a.linter === "biome") scripts.push('"lint": "biome check"', '"format": "biome format --write"');
-
-  const aliasTarget = a.srcDir ? "./src/*" : "./*";
 
   return (
     <div className="sim">
       <section>
-        <h2>ターミナル</h2>
-        <pre className="terminal">{transcript.join("\n")}</pre>
-        {badLinter && (
-          <p className="warn">linter は "eslint" / "biome" / "none" のどれかにしてください。</p>
-        )}
+        <h2>{name} の設定{a.recommended ? "（推奨構成）" : ""}</h2>
+        <table>
+          <tbody>
+            {rows.map(([label, value]) => (
+              <tr key={label}>
+                <th>{label}</th>
+                <td>{value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </section>
       <section>
-        <h2>作られるファイル</h2>
-        <pre>{drawTree(name, files)}</pre>
+        <h2>作られたファイル</h2>
+        <pre>{drawTree(name, d.files)}</pre>
       </section>
       <section>
-        <h2>{a.typescript ? "next.config.ts" : "next.config.mjs"}</h2>
-        <pre>{config}</pre>
+        <h2>{d.configFile}</h2>
+        <pre>{d.configText}</pre>
       </section>
       <section>
         <h2>package.json（抜粋）</h2>
         <pre>
-          {'"scripts": {\n  ' + scripts.join(",\n  ") + "\n}\n" +
-            '"dependencies": ["next", "react", "react-dom"]\n' +
-            '"devDependencies": [' + devDeps.map((d) => '"' + d + '"').join(", ") + "]"}
+          {'"scripts": {\n  ' + d.scripts.join(",\n  ") + "\n}\n" +
+            '"dependencies": [' + d.dependencies.map((x) => '"' + x + '"').join(", ") + "]\n" +
+            '"devDependencies": [' + d.devDependencies.map((x) => '"' + x + '"').join(", ") + "]"}
         </pre>
       </section>
       <section>
-        <h2>{a.typescript ? "tsconfig.json" : "jsconfig.json"}（抜粋）</h2>
-        <pre>{'"paths": {\n  "' + a.importAlias + '": ["' + aliasTarget + '"]\n}'}</pre>
+        <h2>{d.pathsFile}（抜粋）</h2>
+        <pre>{'"paths": {\n  "' + a.importAlias + '": ["' + d.aliasTarget + '"]\n}'}</pre>
       </section>
     </div>
   );
@@ -322,52 +279,55 @@ const SIMULATOR_CSS = `body {
   padding: 16px;
 }
 
+.empty {
+  color: #475569;
+  line-height: 1.7;
+}
+
 h2 {
   margin: 0 0 6px;
   font-size: 13px;
   color: #475569;
 }
 
-pre {
+pre,
+table {
   margin: 0;
-  padding: 10px 12px;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   background: #ffffff;
   font-size: 12px;
+}
+
+pre {
+  padding: 10px 12px;
   line-height: 1.5;
   white-space: pre-wrap;
 }
 
-.terminal {
-  background: #0f172a;
-  color: #e2e8f0;
+table {
+  width: 100%;
+  border-collapse: collapse;
 }
 
-.warn {
-  color: #b91c1c;
-  font-size: 13px;
+th,
+td {
+  padding: 4px 10px;
+  border-bottom: 1px solid #f1f5f9;
+  text-align: left;
 }
-`;
 
-const SIMULATOR_ANSWERS = `// create-next-app の質問への答え（右のプレビューにすぐ反映されます）
-export const answers = {
-  projectName: "my-app",
+th {
+  width: 45%;
+  font-weight: 500;
+  color: #475569;
+}
 
-  // 1つ目の質問: true = 推奨構成でまとめて作る / false = 1つずつ答える
-  useRecommendedDefaults: true,
-
-  // ここから下は useRecommendedDefaults: false のときに使われる答え
-  typescript: true, // TypeScript を使うか
-  linter: "eslint", // "eslint" | "biome" | "none"
-  reactCompiler: false, // React Compiler を使うか
-  tailwind: true, // Tailwind CSS を使うか
-  srcDir: false, // コードを src/ フォルダに入れるか
-  cacheComponents: true, // Cache Components を使うか
-  importAlias: "@/*", // import の別名
-  agentsMd: true, // AGENTS.md を入れるか
-  agentFeedback: true, // エージェントによる匿名フィードバックを手伝うか
-};
+code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #e2e8f0;
+}
 `;
 
 // ---------------------------------------------------------------------------
@@ -384,11 +344,10 @@ const NEXT_SETUP: Lesson = {
       id: "create-app",
       title: "create-next-app で作る",
       runtime: "next",
-      description: `Next.js のプロジェクトは、公式のコマンド **create-next-app** で作ります。必要なファイルと設定、パッケージのインストールまでを一度に済ませてくれます。
+      workspace: "terminal",
+      description: `Next.js のプロジェクトは、公式のコマンド **create-next-app** で作ります。必要なファイルと設定、パッケージのインストールまでを一度に済ませてくれます。中央は練習用の **ターミナル** です。本物と同じ手順でコマンドを打ってみましょう（実際には何もインストールされません）。
 
 ### 1. 作る
-
-ターミナルで次のコマンドを実行します（**Node.js 20.9 以上** が必要です）。
 
 \`\`\`bash
 npx create-next-app@latest my-app
@@ -398,20 +357,20 @@ npx create-next-app@latest my-app
 - \`create-next-app@latest\` … 最新版の create-next-app を使う
 - \`my-app\` … プロジェクト名。同じ名前のフォルダが作られる（省略すると最初に聞かれる）
 
+本物を自分の PC で動かすには **Node.js 20.9 以上** が必要です。
+
 ### 2. 最初の質問に答える
 
 \`\`\`text
-Would you like to use the recommended Next.js defaults?
-    Yes, use recommended defaults - TypeScript, ESLint, No React Compiler, Tailwind CSS, ...
-    No, reuse previous settings
-    No, customize settings - Choose your own preferences
+? Would you like to use the recommended Next.js defaults? › - Use arrow-keys. Return to submit.
+❯   Yes, use recommended defaults
+    No, customize settings
 \`\`\`
 
+- **↑↓ キー** で選び、**Enter** で決定します（このアプリではクリックでも選べます）
 - **Yes, use recommended defaults** … 推奨の構成でまとめて作る（迷ったらこれ）
-- **No, reuse previous settings** … 前回 create-next-app を使ったときの答えをもう一度使う
-- **No, customize settings** … 質問に1つずつ答えて自分で決める（次のステップで詳しく扱います）
-
-\`--yes\` を付けると、この質問ごと飛ばして推奨の構成（前回の設定があればそれ）で作られます。
+- **No, customize settings** … 質問に1つずつ答えて自分で決める（次のステップで扱います）
+- 2回目以降は **No, reuse previous settings**（前回と同じ答えで作る）も選べるようになります
 
 ### 3. 起動する
 
@@ -420,61 +379,66 @@ cd my-app
 npm run dev
 \`\`\`
 
-ブラウザで \`http://localhost:3000\` を開くと、作られたページが表示されます。ファイルを保存するたびに画面が自動で更新されます。
-
-右のプレビューは、作った直後のプロジェクトを **このアプリの中で再現したもの** です（実際の画面より簡略化しています）。`,
+- \`cd\` … フォルダに移動する。\`npm run dev\` は **プロジェクトのフォルダの中** で実行する
+- 起動すると \`http://localhost:3000\` で見られるようになります。右のプレビューが、作られたページに切り替わります
+- 止めるときは **Ctrl+C**。もう一度 \`npm run dev\` で起動できます`,
       points: [
         "`npx create-next-app@latest プロジェクト名` で作る",
-        "`npm run dev` で開発サーバーを起動し、`http://localhost:3000` を開く",
-        "トップページの中身は `app/page.js` に書かれている",
-        "本物の推奨構成は TypeScript（`page.tsx`）だが、このチュートリアルは JavaScript（`page.js`）で書く",
+        "選択肢は ↑↓ キーで選んで Enter で決定する",
+        "`cd プロジェクト名` で移動してから `npm run dev` で起動する",
+        "開発サーバーは Ctrl+C で止める",
       ],
-      task: "作られたばかりの `app/page.js` を自分のページに書き換えましょう。`<h1>` を「はじめての Next.js」にし、`<p>` の英文を自分の言葉（自己紹介など）に変えてください。",
-      hint: "`<h1>はじめての Next.js</h1>` と書き換え、`<p>` の中身も日本語の文に置き換えます。`export default function Home()` はそのまま残します。",
+      task: "ターミナルで `my-app` という名前のプロジェクトを **推奨構成** で作り、そのフォルダに移動して開発サーバーを起動してください。右のプレビューにページが表示されれば成功です。",
+      hint: "`npx create-next-app@latest my-app` → Enter で「Yes, use recommended defaults」を選ぶ → `cd my-app` → `npm run dev` の順に打ちます。うまくいかないときは `help` で使えるコマンドを確認できます。",
       example: {
-        caption: "例: トップページを書き換える",
-        code: `export default function Home() {
-  return (
-    <main>
-      <h1>ようこそ</h1>
-      <p>ここは私のサイトです。</p>
-    </main>
-  );
-}
+        caption: "例: 別の名前で作って起動する",
+        code: `npx create-next-app@latest blog
+cd blog
+npm run dev
 `,
       },
       checks: [
         {
-          id: "heading",
-          label: "<h1> が「はじめての Next.js」になっている",
-          advice: "`<h1>はじめての Next.js</h1>` と書き換えます。",
-          test: ({ code }) => /<h1[^>]*>\s*はじめての\s*Next\.js\s*<\/h1>/.test(code),
+          id: "create",
+          label: "create-next-app でプロジェクトを作った",
+          file: TERMINAL_STATE_PATH,
+          advice: "`npx create-next-app@latest my-app` を実行し、最初の質問で「Yes, use recommended defaults」を選びます。",
+          test: ({ code }) => Object.keys(parseTerminalState(code).projects).length > 0,
         },
         {
-          id: "paragraph",
-          label: "<p> の英文を自分の文に書き換えている",
-          advice: "`<p>` の中の英文（Looking for a starting point...）を消して、自分の言葉に置き換えます。",
-          test: ({ code }) =>
-            /<p[\s>]/.test(code) && !/Looking for a starting point/.test(code),
+          id: "cd",
+          label: "作ったプロジェクトのフォルダに移動した",
+          file: TERMINAL_STATE_PATH,
+          advice: "`cd my-app` で、作ったフォルダに移動します（`pwd` で今いる場所を確かめられます）。",
+          test: ({ code }) => {
+            const state = parseTerminalState(code);
+            return state.cwd in state.projects || state.devServer !== null;
+          },
         },
         {
-          id: "export",
-          label: "Home を export default したままにしている",
-          advice: "`export default function Home()` は消さずに残します。Next.js はこれをページとして表示します。",
-          test: ({ code }) => exportsDefaultFunction(code),
+          id: "dev",
+          label: "npm run dev で開発サーバーを起動している",
+          file: TERMINAL_STATE_PATH,
+          advice: "プロジェクトのフォルダで `npm run dev` を実行します。Ctrl+C で止めた場合は、もう一度起動します。",
+          test: ({ code }) => parseTerminalState(code).devServer !== null,
         },
       ],
-      activeFile: "/app/page.js",
+      activeFile: TERMINAL_STATE_PATH,
       files: {
-        "/app/layout.js": readOnly(GENERATED_LAYOUT),
-        "/app/page.js": { code: GENERATED_PAGE },
-        "/app/globals.css": globals(),
+        [TERMINAL_STATE_PATH]: terminalFile(),
+        // npm run dev のあとにプレビューへ出す、作られたばかりのプロジェクト（簡略版）
+        "/app/layout.js": { code: GENERATED_LAYOUT, hidden: true },
+        "/app/page.js": { code: GENERATED_PAGE, hidden: true },
+        "/app/globals.css": { code: GLOBALS_CSS, hidden: true },
       },
     },
     {
       id: "setup-questions",
       title: "作成時の質問を理解する",
+      workspace: "terminal",
       description: `最初の質問で **No, customize settings** を選ぶと、次の9つの質問に1つずつ答えます。答えによって、作られるファイルや設定が変わります（Next.js 16.5 で実際に作って確かめた内容です）。
+
+**操作のしかた**: Yes / No の質問は **←→ キー**（または y / n）で切り替えて Enter。選択肢は **↑↓ キー** で選んで Enter。文字の入力は打って Enter（空のまま Enter で既定値）。どれもクリックでも選べます。
 
 ### TypeScript（推奨: Yes）
 型のある JavaScript で書くか。
@@ -504,8 +468,9 @@ npm run dev
 \`use cache\` で「何をキャッシュするか」を自分で選ぶ新しいしくみを使うか。
 - Yes: \`next.config\` に \`cacheComponents: true\` などが入る
 
-### import alias（推奨: \`@/*\`）
-\`@/components/Button\` のように、どこからでも同じ書き方で import するための記号。
+### import alias（推奨: No → \`@/*\` のまま）
+\`@/components/Button\` のように、どこからでも同じ書き方で import するための記号を変えるか。
+- Yes を選ぶと、続けて新しい記号（例: \`~/*\`）を聞かれる
 - \`tsconfig.json\`（または \`jsconfig.json\`）の \`paths\` に書かれる
 
 ### AGENTS.md（推奨: Yes）
@@ -521,69 +486,81 @@ AI のコーディングエージェントに、最新の Next.js の書き方�
 - **迷ったら推奨構成** で問題ありません。あとから変えられないのは実質 \`src/\` の有無くらいで、それもフォルダを移すだけです
 - **Cache Components が有効** だと、キャッシュしないデータ取得や URL から値を受け取るページは、読み込み中の表示（\`loading.js\` や \`<Suspense>\`）で囲む決まりになります。Lesson 13・15 で扱います
 
-右のプレビューは、左の \`answers.js\` の答えから「ターミナルのやり取り」と「作られるファイル」を表示するシミュレーターです。答えを変えて違いを見てみましょう。`,
+右のプレビューには、ターミナルで作ったプロジェクトの設定と、作られたファイルが表示されます。何度でも作り直して違いを見てみましょう（同じ名前は使えないので、別の名前にするか、右上の「リセット」で最初からやり直します）。`,
       points: [
         "最初に `No, customize settings` を選ぶと、9つの質問に1つずつ答える",
         "TypeScript・Tailwind・Linter の答えで、作られるファイルが変わる",
         "Cache Components が有効だと、データを待つページは loading.js などで囲む",
         "App Router と Turbopack は、今の版では質問されず最初から使われる",
       ],
-      task: "`answers.js` を、**このチュートリアルと同じ構成** に書き換えてください: 1つずつ答える（推奨構成は使わない）／JavaScript／ESLint／React Compiler なし／Tailwind CSS なし／`src/` なし／Cache Components あり／alias は `@/*`／AGENTS.md あり／Agent feedback なし。",
-      hint: "`useRecommendedDefaults`・`typescript`・`tailwind`・`agentFeedback` の4つを `false` にします。ほかはそのままで条件どおりです。",
+      task: "ターミナルで `npx create-next-app@latest` を実行し、**No, customize settings** を選んで、**このチュートリアルと同じ構成** で作ってください: JavaScript（TypeScript は No）／ESLint／React Compiler は No／Tailwind CSS は No／`src/` は No／Cache Components は Yes／alias は変えない（No）／AGENTS.md は Yes／Agent feedback は No。",
+      hint: "名前は空のまま Enter で `my-app` になります。推奨構成と違うのは **TypeScript・Tailwind CSS・Agent feedback の3つ（すべて No）** だけなので、その3つで ← キーを押して No にし、ほかは Enter で進めます。",
       example: {
-        caption: "例: Biome と src/ を使う答え",
-        code: `export const answers = {
-  projectName: "my-app",
-  useRecommendedDefaults: false,
-  typescript: true,
-  linter: "biome",
-  srcDir: true,
-  // ...
-};
+        caption: "例: 質問に答えているところ",
+        code: `✔ What is your project named? … my-app
+✔ Would you like to use the recommended Next.js defaults? › No, customize settings
+✔ Would you like to use TypeScript? … No / Yes
+? Which linter would you like to use? › - Use arrow-keys. Return to submit.
+❯   ESLint
+    Biome
+    None
 `,
       },
       checks: [
         {
-          id: "customize",
-          label: "推奨構成を使わず、1つずつ答えている",
-          advice: "`useRecommendedDefaults: false` にします。",
-          test: ({ code }) => /\buseRecommendedDefaults\s*:\s*false\b/.test(code),
+          id: "created",
+          label: "1つずつ答えてプロジェクトを作った",
+          file: TERMINAL_STATE_PATH,
+          advice: "`npx create-next-app@latest` を実行し、最初の質問で「No, customize settings」を選んで、最後の質問まで答えます。",
+          test: ({ code }) => {
+            const a = lastAnswers(code);
+            return a !== undefined && !a.recommended;
+          },
         },
         {
           id: "javascript",
           label: "TypeScript を使わない（JavaScript）",
-          advice: "`typescript: false` にします。",
-          test: ({ code }) => /\btypescript\s*:\s*false\b/.test(code),
+          file: TERMINAL_STATE_PATH,
+          advice: "「Would you like to use TypeScript?」で ← キーを押して **No** にします。",
+          test: ({ code }) => lastAnswers(code)?.typescript === false,
         },
         {
           id: "tailwind",
           label: "Tailwind CSS を使わない",
-          advice: "`tailwind: false` にします。",
-          test: ({ code }) => /\btailwind\s*:\s*false\b/.test(code),
+          file: TERMINAL_STATE_PATH,
+          advice: "「Would you like to use Tailwind CSS?」で **No** を選びます。",
+          test: ({ code }) => lastAnswers(code)?.tailwind === false,
         },
         {
           id: "feedback",
           label: "Agent feedback を使わない",
-          advice: "`agentFeedback: false` にします。",
-          test: ({ code }) => /\bagentFeedback\s*:\s*false\b/.test(code),
+          file: TERMINAL_STATE_PATH,
+          advice: "最後の質問（anonymized feedback）で **No** を選びます。",
+          test: ({ code }) => lastAnswers(code)?.agentFeedback === false,
         },
         {
           id: "others",
           label: "ほかの答え（ESLint・Compiler なし・src なし・Cache Components・@/*・AGENTS.md）が条件どおり",
+          file: TERMINAL_STATE_PATH,
           advice:
-            '`linter: "eslint"`・`reactCompiler: false`・`srcDir: false`・`cacheComponents: true`・`importAlias: "@/*"`・`agentsMd: true` になっているか確かめます。',
-          test: ({ code }) =>
-            /\blinter\s*:\s*["']eslint["']/.test(code) &&
-            /\breactCompiler\s*:\s*false\b/.test(code) &&
-            /\bsrcDir\s*:\s*false\b/.test(code) &&
-            /\bcacheComponents\s*:\s*true\b/.test(code) &&
-            /\bimportAlias\s*:\s*["']@\/\*["']/.test(code) &&
-            /\bagentsMd\s*:\s*true\b/.test(code),
+            "Linter は ESLint、React Compiler・`src/`・alias の変更は No、Cache Components・AGENTS.md は Yes にします。違っていたら、別の名前でもう一度作るか、「リセット」してやり直します。",
+          test: ({ code }) => {
+            const a = lastAnswers(code);
+            return (
+              a !== undefined &&
+              a.linter === "eslint" &&
+              !a.reactCompiler &&
+              !a.srcDir &&
+              a.cacheComponents &&
+              a.importAlias === "@/*" &&
+              a.agentsMd
+            );
+          },
         },
       ],
-      activeFile: "/answers.js",
+      activeFile: TERMINAL_STATE_PATH,
       files: {
-        "/answers.js": { code: SIMULATOR_ANSWERS },
+        [TERMINAL_STATE_PATH]: terminalFile(),
         "/App.js": { code: SIMULATOR_APP, hidden: true },
         "/styles.css": { code: SIMULATOR_CSS, hidden: true },
       },

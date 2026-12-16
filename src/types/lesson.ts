@@ -85,6 +85,13 @@ export type Step = {
    *   （src/lib/next-runtime.ts）
    */
   runtime?: "react" | "next";
+  /**
+   * 中央のペインに何を置くか。
+   * - "editor"（既定）: コードエディタ
+   * - "terminal": 疑似ターミナル（src/components/layout/terminal-panel.tsx）。状態は
+   *   隠しファイル `/terminal-state.js`（src/lib/terminal/state.ts）に保存し、判定もそれを読む
+   */
+  workspace?: "editor" | "terminal";
 };
 
 /** サイドバーで見出しを分ける「編」。 */

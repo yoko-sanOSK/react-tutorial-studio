@@ -64,7 +64,10 @@ export function SandpackWorkspace({
       options={options}
     >
       <SandpackBridge step={step} storageKey={storageKey} />
-      {step.runtime === "next" && <NextPreviewRefresher step={step} />}
+      {/* Next.js のステップと疑似ターミナルのステップは、変更のたびにプレビューを読み込み直す */}
+      {(step.runtime === "next" || step.workspace === "terminal") && (
+        <NextPreviewRefresher step={step} />
+      )}
       {children}
     </SandpackProvider>
   );

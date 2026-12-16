@@ -12,6 +12,8 @@ type ActionBarProps = {
   hasNext: boolean;
   /** クリア済みなら「次のステップへ」を目立たせる */
   isCleared: boolean;
+  /** 中央の案内文（省略時はコード編集向けの文） */
+  hint?: string;
 };
 
 export function ActionBar({
@@ -21,6 +23,7 @@ export function ActionBar({
   hasPrev,
   hasNext,
   isCleared,
+  hint = "コードを編集すると、プレビューが自動で更新されます",
 }: ActionBarProps) {
   return (
     <footer className="flex h-14 shrink-0 items-center gap-2 border-t bg-background px-3 sm:px-4">
@@ -30,7 +33,7 @@ export function ActionBar({
       </Button>
 
       <p className="mx-auto hidden text-xs text-muted-foreground sm:block">
-        コードを編集すると、プレビューが自動で更新されます
+        {hint}
       </p>
 
       <div className="ml-auto flex items-center gap-2 sm:ml-0">
